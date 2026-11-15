@@ -1,0 +1,22 @@
+{
+  "name": "IoT telemetry platform (good)",
+  "boundaries": [
+    { "id": "field", "name": "Field devices" },
+    { "id": "edge", "name": "Edge site" },
+    { "id": "cloud", "name": "Cloud" },
+    { "id": "internet", "name": "Internet" }
+  ],
+  "components": [
+    { "id": "sensor", "name": "Sensor", "type": "external", "boundaryId": "field", "classification": "internal", "controls": ["secure-boot"] },
+    { "id": "edge-gateway", "name": "Edge gateway", "type": "process", "boundaryId": "edge", "classification": "internal", "controls": ["least-privilege", "rate-limiting", "tls", "secure-boot"] },
+    { "id": "cloud-api", "name": "Cloud API", "type": "process", "boundaryId": "cloud", "classification": "confidential", "controls": ["waf", "rate-limiting", "least-privilege", "audit-logging", "rbac"] },
+    { "id": "telemetry-db", "name": "Telemetry database", "type": "datastore", "boundaryId": "cloud", "classification": "confidential", "controls": ["encryption-at-rest", "least-privilege", "backup", "integrity-checks"] },
+    { "id": "operator", "name": "Operator console", "type": "external", "boundaryId": "internet", "classification": "internal", "controls": ["mfa"] }
+  ],
+  "flows": [
+    { "id": "f1", "from": "sensor", "to": "edge-gateway", "label": "Readings", "protocol": "mqtts", "encrypted": true, "authenticated": true, "classification": "internal" },
+    { "id": "f2", "from": "edge-gateway", "to": "cloud-api", "label": "Batched upload", "protocol": "https", "encrypted": true, "authenticated": true, "classification": "internal" },
+    { "id": "f3", "from": "cloud-api", "to": "telemetry-db", "label": "Storage", "protocol": "tls", "encrypted": true, "authenticated": true, "classification": "confidential" },
+    { "id": "f4", "from": "operator", "to": "cloud-api", "label": "Dashboard queries", "protocol": "https", "encrypted": true, "authenticated": true, "classification": "internal" }
+  ]
+}

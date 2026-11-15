@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 15/15 · A2 1/15 · A3 0/15 · A4 0/15 · Total 16/60
+Progress: A1 15/15 · A2 2/15 · A3 0/15 · A4 0/15 · Total 17/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -38,7 +38,7 @@ Owner paths: `packages/server`, `docker-compose.yml`, `.env.example`
 Owner paths: `packages/engine`, `fixtures/`
 
 - [x] 1. `feat(engine):` stricter validation (duplicate IDs, dangling references, boundary integrity)
-- [ ] 2. `feat(fixtures):` good sample architectures (web app, microservices, IoT)
+- [x] 2. `feat(fixtures):` good sample architectures (web app, microservices, IoT)
 - [ ] 3. `feat(fixtures):` adverse samples (missing boundary, conflicting controls, malformed, oversized)
 - [ ] 4. `feat(stride):` spoofing and tampering rules
 - [ ] 5. `feat(stride):` repudiation and denial-of-service rules
@@ -122,3 +122,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 1 | 14 | Sanitized JSON and Markdown report with evidence links and recomputable content hash, admin-only audit list with filters and paging, hash-chain verify endpoint that detects edits and deletions, 249 tests passing |
 | 2026-11-28 | 1 | 15 | Stable error mapping (4xx stay 4xx, faults are generic 500), server-only request ids, no-store, OPTIONS hidden, general API rate limit, audit not floodable, graceful shutdown, docs/API.md, 269 tests passing |
 | 2026-11-28 | 2 | 1 | Validation adds empty model, self-loop, external-to-external, duplicate id (all lists), duplicate flow, orphan component and empty boundary checks with error/warning severity, 281 tests passing |
+| 2026-11-28 | 2 | 2 | Two new good fixtures (microservices, IoT), fixture manifest and README, tests proving good fixtures have no issues or threats and protected boundary crossings, 294 tests passing |

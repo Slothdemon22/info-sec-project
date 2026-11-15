@@ -1,0 +1,24 @@
+{
+  "name": "Microservices shop (good)",
+  "boundaries": [
+    { "id": "internet", "name": "Internet" },
+    { "id": "dmz", "name": "DMZ" },
+    { "id": "services", "name": "Service tier" },
+    { "id": "data", "name": "Data tier" }
+  ],
+  "components": [
+    { "id": "browser", "name": "Customer browser", "type": "external", "boundaryId": "internet", "classification": "public", "controls": [] },
+    { "id": "gateway", "name": "API gateway", "type": "process", "boundaryId": "dmz", "classification": "internal", "controls": ["waf", "rate-limiting", "tls", "api-gateway"] },
+    { "id": "auth", "name": "Auth service", "type": "process", "boundaryId": "services", "classification": "confidential", "controls": ["least-privilege", "audit-logging", "mfa", "rbac"] },
+    { "id": "orders", "name": "Orders service", "type": "process", "boundaryId": "services", "classification": "internal", "controls": ["least-privilege", "input-validation", "rbac"] },
+    { "id": "orders-db", "name": "Orders database", "type": "datastore", "boundaryId": "data", "classification": "confidential", "controls": ["encryption-at-rest", "least-privilege", "backup", "integrity-checks"] },
+    { "id": "users-db", "name": "Users database", "type": "datastore", "boundaryId": "data", "classification": "restricted", "controls": ["encryption-at-rest", "least-privilege", "backup", "integrity-checks", "audit-logging"] }
+  ],
+  "flows": [
+    { "id": "f1", "from": "browser", "to": "gateway", "label": "HTTPS requests", "protocol": "https", "encrypted": true, "authenticated": true, "classification": "internal" },
+    { "id": "f2", "from": "gateway", "to": "auth", "label": "Token checks", "protocol": "mtls", "encrypted": true, "authenticated": true, "classification": "confidential" },
+    { "id": "f3", "from": "gateway", "to": "orders", "label": "Order calls", "protocol": "mtls", "encrypted": true, "authenticated": true, "classification": "internal" },
+    { "id": "f4", "from": "auth", "to": "users-db", "label": "Credential lookups", "protocol": "tls", "encrypted": true, "authenticated": true, "classification": "restricted" },
+    { "id": "f5", "from": "orders", "to": "orders-db", "label": "Order storage", "protocol": "tls", "encrypted": true, "authenticated": true, "classification": "confidential" }
+  ]
+}

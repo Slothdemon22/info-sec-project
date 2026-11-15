@@ -1,0 +1,11 @@
+{
+  "description": "Every sample input, what it is for and what it must produce. Tests fail if a fixture file is missing from this list.",
+  "fixtures": [
+    { "file": "good-architecture.json", "kind": "good", "summary": "Three-tier web app with encrypted, authenticated flows and controls on every element." },
+    { "file": "good-microservices.json", "kind": "good", "summary": "Gateway, auth and orders services over a separate data tier. Every boundary crossing is protected." },
+    { "file": "good-iot.json", "kind": "good", "summary": "Sensor, edge gateway and cloud API with an operator console. Rate limiting and logging where needed." },
+    { "file": "missing-boundary.json", "kind": "adverse", "summary": "No trust boundaries at all, unencrypted and unauthenticated flows carrying restricted data." },
+    { "file": "conflicting-controls.json", "kind": "adverse", "summary": "Two components whose controls contradict each other." },
+    { "file": "malformed.json", "kind": "malformed", "summary": "Fails schema validation: wrong types, bad ids and unknown enum values." }
+  ]
+}
