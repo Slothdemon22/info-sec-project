@@ -24,19 +24,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthState>(
     () => ({
       user,
-      // Real sign-in. The endpoint is implemented by account 1; until then this fails safely.
       async login(username, password) {
-        const res = await api<{ username: string; role: Role }>("/api/auth/login", {
-          method: "POST",
-          body: JSON.stringify({ username, password }),
-        });
+        const res = await api.auth.login(username, password);
         setUser({ username: res.username, role: res.role, preview: false });
       },
       previewAs(role) {
         if (import.meta.env.DEV) setUser({ username: `preview-${role}`, role, preview: true });
       },
       logout() {
-        void api("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+        void api.auth.logout().catch(() => undefined);
         setUser(null);
       },
     }),
