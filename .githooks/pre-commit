@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+# Owner: account 4. Runs before every commit once installed with: npm run hooks:install
+set -e
+echo "pre-commit: scanning staged files for secrets"
+node scripts/scan-secrets.mjs
+echo "pre-commit: typecheck"
+npm run --silent typecheck
+echo "pre-commit: lint"
+npm run --silent lint

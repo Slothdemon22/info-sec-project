@@ -19,7 +19,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "audit:deps": "npm audit --audit-level=high",
-    "coverage:engine": "vitest run --coverage --coverage.include=packages/engine/src/** --coverage.reporter=text --coverage.thresholds.lines=90 --coverage.thresholds.statements=90 --coverage.thresholds.functions=90 --coverage.thresholds.branches=90"
+    "coverage:engine": "vitest run --coverage --coverage.include=packages/engine/src/** --coverage.reporter=text --coverage.thresholds.lines=90 --coverage.thresholds.statements=90 --coverage.thresholds.functions=90 --coverage.thresholds.branches=90",
+    "hooks:install": "git config core.hooksPath .githooks",
+    "scan:secrets": "node scripts/scan-secrets.mjs",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",
