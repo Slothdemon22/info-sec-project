@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  ActionIcon, Alert, AppShell, Badge, Burger, Button, Group, NavLink, Select, Text,
+  ActionIcon, Alert, AppShell, Avatar, Badge, Burger, Button, Group, Menu, NavLink, Select, Text,
   useComputedColorScheme, useMantineColorScheme,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { can } from "@policytwin/shared";
 import { useAuth } from "../auth";
 import { FIXTURES, useModel, type FixtureName } from "../model";
+import { tokens } from "../theme";
 
 const NAV = [
   { path: "/", label: "Overview" },
@@ -33,14 +34,14 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <AppShell
-      header={{ height: 56 }}
-      navbar={{ width: 230, breakpoint: "sm", collapsed: { mobile: !opened } }}
-      padding="md"
+      header={{ height: tokens.headerHeight }}
+      navbar={{ width: tokens.navbarWidth, breakpoint: "md", collapsed: { mobile: !opened } }}
+      padding={{ base: "sm", sm: "md" }}
     >
       <AppShell.Header>
-        <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-          <Group wrap="nowrap">
-            <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Toggle navigation" />
+        <Group h="100%" px={{ base: "sm", sm: "md" }} justify="space-between" wrap="nowrap">
+          <Group wrap="nowrap" gap="sm">
+            <Burger opened={opened} onClick={toggle} hiddenFrom="md" size="sm" aria-label="Toggle navigation" />
             <Text fw={700}>PolicyTwin</Text>
           </Group>
           <Group wrap="nowrap" gap="xs">
@@ -51,18 +52,22 @@ export function Shell({ children }: { children: ReactNode }) {
               data={Object.keys(FIXTURES)}
               value={name}
               onChange={(v) => v && setName(v as FixtureName)}
-              allowDeselect={false}
-              visibleFrom="xs"
+              visibleFrom="lg"
             />
-            <ActionIcon
-              variant="default"
-              aria-label="Toggle color scheme"
-              onClick={() => setColorScheme(scheme === "dark" ? "light" : "dark")}
-            >
+            <ActionIcon variant="default" size="lg" aria-label="Toggle color scheme" onClick={() => setColorScheme(scheme === "dark" ? "light" : "dark")}>
               {scheme === "dark" ? "☀" : "☾"}
             </ActionIcon>
-            <Badge variant="light" visibleFrom="xs">{user.username} · {user.role}</Badge>
-            <Button size="xs" variant="default" onClick={logout}>Sign out</Button>
+            <Menu position="bottom-end" withinPortal>
+              <Menu.Target>
+                <Button variant="default" size="sm" aria-label="Account menu" leftSection={<Avatar size={20} radius="xl" color="indigo">{user.username.slice(0, 1).toUpperCase()}</Avatar>}>
+                  <Text span visibleFrom="sm" size="sm">{user.username}</Text>
+                </Button>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Label>Signed in as {user.username} ({user.role})</Menu.Label>
+                <Menu.Item onClick={logout}>Sign out</Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
           </Group>
         </Group>
       </AppShell.Header>
@@ -74,8 +79,10 @@ export function Shell({ children }: { children: ReactNode }) {
             label={n.label}
             active={pathname === n.path}
             onClick={() => { navigate(n.path); close(); }}
+            style={{ minHeight: tokens.touchTarget }}
           />
         ))}
+        <Badge variant="light" mt="auto" hiddenFrom="md" m="xs">{user.role}</Badge>
       </AppShell.Navbar>
 
       <AppShell.Main>

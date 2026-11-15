@@ -1,0 +1,41 @@
+/* Owner: account 3. Global rules that Mantine's component styles do not cover. */
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* People who ask for less motion get none. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* A clear keyboard focus ring everywhere. */
+:focus-visible {
+  outline: 2px solid var(--mantine-color-indigo-5);
+  outline-offset: 2px;
+}
+
+/* Long names and ids must wrap instead of widening the page. */
+body {
+  overflow-wrap: anywhere;
+}
+
+/* Wide tables scroll inside their own box on small screens, never the whole page. */
+.scroll-x {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+code,
+pre {
+  font-family: var(--mantine-font-family-monospace);
+}

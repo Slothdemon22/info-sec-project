@@ -1,4 +1,6 @@
-import type { Severity, Threat } from "@policytwin/shared";
+import type { Threat } from "@policytwin/shared";
+
+export { SEVERITY_COLOR } from "../theme";
 
 /** counts[likelihood-1][impact-1] = number of threats in that cell. */
 export function buildMatrix(threats: Threat[]): number[][] {
@@ -9,10 +11,3 @@ export function buildMatrix(threats: Threat[]): number[][] {
   }
   return m;
 }
-
-export const SEVERITY_COLOR: Record<Severity, string> = {
-  low: "teal",
-  medium: "yellow",
-  high: "orange",
-  critical: "red",
-};
