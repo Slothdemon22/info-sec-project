@@ -53,6 +53,8 @@ export interface ValidationIssue {
   code: string;
   message: string;
   subjectId?: string;
+  /** "error": the model is structurally broken. "warning": legal but suspicious. */
+  severity?: "error" | "warning";
 }
 
 export interface ControlConflict {
