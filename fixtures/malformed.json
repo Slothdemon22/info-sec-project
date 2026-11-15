@@ -1,0 +1,6 @@
+{
+  "name": "",
+  "boundaries": "not-an-array",
+  "components": [{ "id": "bad id with spaces!", "type": "wizard" }],
+  "flows": null
+}

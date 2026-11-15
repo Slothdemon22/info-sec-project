@@ -1,0 +1,17 @@
+{
+  "name": "Sample web app (good)",
+  "boundaries": [
+    { "id": "internet", "name": "Internet" },
+    { "id": "dmz", "name": "DMZ" },
+    { "id": "internal", "name": "Internal network" }
+  ],
+  "components": [
+    { "id": "user", "name": "User browser", "type": "external", "boundaryId": "internet", "classification": "public", "controls": [] },
+    { "id": "web", "name": "Web server", "type": "process", "boundaryId": "dmz", "classification": "internal", "controls": ["waf", "tls"] },
+    { "id": "db", "name": "Customer DB", "type": "datastore", "boundaryId": "internal", "classification": "restricted", "controls": ["encryption-at-rest", "least-privilege"] }
+  ],
+  "flows": [
+    { "id": "f1", "from": "user", "to": "web", "label": "HTTPS requests", "protocol": "https", "encrypted": true, "authenticated": true, "classification": "internal" },
+    { "id": "f2", "from": "web", "to": "db", "label": "SQL over TLS", "protocol": "tls", "encrypted": true, "authenticated": true, "classification": "restricted" }
+  ]
+}

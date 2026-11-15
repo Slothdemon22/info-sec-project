@@ -1,0 +1,13 @@
+{
+  "name": "Sample web app (missing trust boundary)",
+  "boundaries": [],
+  "components": [
+    { "id": "user", "name": "User browser", "type": "external", "classification": "public", "controls": [] },
+    { "id": "web", "name": "Web server", "type": "process", "classification": "internal", "controls": [] },
+    { "id": "db", "name": "Customer DB", "type": "datastore", "classification": "restricted", "controls": [] }
+  ],
+  "flows": [
+    { "id": "f1", "from": "user", "to": "web", "protocol": "http", "encrypted": false, "authenticated": false, "classification": "internal" },
+    { "id": "f2", "from": "web", "to": "db", "protocol": "tcp", "encrypted": false, "authenticated": false, "classification": "restricted" }
+  ]
+}

@@ -1,0 +1,108 @@
+# PolicyTwin: phase tracker
+
+15 commits per account, 60 in total. Tick a box (`[x]`) only after the commit's work is done,
+tested and committed. Commit messages use conventional-commit style (`feat`, `test`, `docs`,
+`chore`, `ci`) with no attribution lines.
+
+Branch names use each account's real GitHub username (not role names like `pat1/auth`).
+
+Progress: A1 0/15 · A2 0/15 · A3 0/15 · A4 0/15 · Total 0/60
+
+> Note for account 1, commit 1: the scaffold is already built in the working folder but is not
+> committed yet. Tick it once it is committed.
+
+---
+
+## Account 1: backend, data, auth (~30%)
+
+Owner paths: `packages/server`, `docker-compose.yml`, `.env.example`
+
+- [ ] 1. `chore:` initial scaffold (workspaces, shared contracts, Docker compose, env example)
+- [ ] 2. `feat(db):` migration system and full schema (users, models, versions, reviews, config)
+- [ ] 3. `feat(auth):` user repository, argon2 hashing, password policy
+- [ ] 4. `feat(auth):` login/logout with Redis sessions, secure cookie flags, expiry
+- [ ] 5. `feat(security):` CSRF protection, login rate limiting, lockout
+- [ ] 6. `feat(authz):` role middleware from shared permissions, generic denial, `access_denied` audit
+- [ ] 7. `feat(admin):` bootstrap admin seed, user management endpoints
+- [ ] 8. `feat(models):` model CRUD with zod validation and server-generated IDs
+- [ ] 9. `feat(import):` import endpoint validating file type, size and structure
+- [ ] 10. `feat(analysis):` analysis endpoint calling the engine, storing rule versions and thresholds
+- [ ] 11. `feat(versions):` versioned snapshots, history and comparison endpoints
+- [ ] 12. `feat(review):` review state machine (submit, approve, reject) with confirmation
+- [ ] 13. `feat(config):` admin threshold and rule config endpoints, each change audited
+- [ ] 14. `feat(report):` sanitized report export, audit-log read and chain-verify endpoints
+- [ ] 15. `chore(api):` error-code hardening, request IDs, graceful shutdown, API docs
+
+## Account 2: security engine and fixtures (~25%)
+
+Owner paths: `packages/engine`, `fixtures/`
+
+- [ ] 1. `feat(engine):` stricter validation (duplicate IDs, dangling references, boundary integrity)
+- [ ] 2. `feat(fixtures):` good sample architectures (web app, microservices, IoT)
+- [ ] 3. `feat(fixtures):` adverse samples (missing boundary, conflicting controls, malformed, oversized)
+- [ ] 4. `feat(stride):` spoofing and tampering rules
+- [ ] 5. `feat(stride):` repudiation and denial-of-service rules
+- [ ] 6. `feat(stride):` information disclosure and privilege escalation rules, classification-aware
+- [ ] 7. `feat(risk):` configurable thresholds with validated config
+- [ ] 8. `feat(risk):` residual risk after mitigations
+- [ ] 9. `feat(controls):` controls catalogue and threat-to-control mappings
+- [ ] 10. `feat(controls):` config-driven conflict rules
+- [ ] 11. `feat(explain):` reason strings, evidence chain, recommended actions
+- [ ] 12. `feat(diff):` property-level version comparison with risk delta
+- [ ] 13. `feat(engine):` ruleset manifest and hash for reproducible decisions
+- [ ] 14. `test(engine):` edge-case tests, 90%+ coverage, decision-latency benchmark
+- [ ] 15. `docs(engine):` rule catalogue and false-positive/negative analysis
+
+## Account 3: frontend, reporting, integration (~25%)
+
+Owner paths: `packages/web`
+
+- [ ] 1. `feat(web):` design tokens, theme polish, responsive layout refinement
+- [ ] 2. `feat(web):` API client with CSRF handling and error mapping
+- [ ] 3. `feat(web):` real login, session-expiry handling, route guards
+- [ ] 4. `feat(web):` model list, create and delete with confirmation
+- [ ] 5. `feat(diagram):` add and remove components and trust boundaries
+- [ ] 6. `feat(diagram):` draw flows, validated properties form
+- [ ] 7. `feat(diagram):` save and load via API, undo/redo, draft autosave
+- [ ] 8. `feat(catalogue):` asset and data-flow tables with filters and inline edit
+- [ ] 9. `feat(threats):` API-backed threats, filters, evidence drawer
+- [ ] 10. `feat(risk):` interactive matrix (click a cell to filter), legend, residual risk
+- [ ] 11. `feat(controls):` mapping UI with conflict warnings
+- [ ] 12. `feat(review):` workflow UI with role-based actions and confirmations
+- [ ] 13. `feat(reports):` versioned reports, diff view, export download
+- [ ] 14. `feat(admin):` audit viewer with chain verification, threshold editor, user management
+- [ ] 15. `feat(web):` accessibility pass, loading, error and empty states
+
+## Account 4: automation, security testing, packaging, QA (~20%)
+
+Owner paths: `tests/`, `.github/`, `docs/`
+
+- [ ] 1. `ci:` tuned workflow (Node matrix, Postgres and Redis services, caching)
+- [ ] 2. `chore(quality):` lint rules, pre-commit hooks with secret scan and typecheck
+- [ ] 3. `test(infra):` shared helpers, factories, user and role seed script
+- [ ] 4. `test(authz):` T4 role permission matrix across every endpoint
+- [ ] 5. `test(auth):` sessions, cookie flags, expiry, lockout, rate limits
+- [ ] 6. `test(security):` SQL injection, XSS and CSRF probe suites
+- [ ] 7. `test:` T1–T3 (sample architectures, missing boundary, conflicting controls) with recorded evidence
+- [ ] 8. `test:` T5–T6 (version comparison, report completeness)
+- [ ] 9. `test:` T-final (malformed and oversized input, unauthorized request, repeat submission, restart recovery)
+- [ ] 10. `test(e2e):` browser smoke flow from login to export
+- [ ] 11. `chore(scan):` dependency audit, secret and static-analysis scanning
+- [ ] 12. `docs(security):` data-flow diagram with trust boundaries, 8+ threats mapped to mitigations
+- [ ] 13. `feat(pkg):` one-command start, seed data, optional app Dockerfile, recovery guide
+- [ ] 14. `docs(evidence):` evidence collector, results table, coverage, false positives/negatives and latency
+- [ ] 15. `docs(report):` final report, screenshots, claim-to-evidence links, release checklist
+
+---
+
+## Dependencies between accounts
+
+- Account 3 commits 4–14 need account 1 commits 8–11 (the API).
+- Account 4 commits 4–5 need account 1 commit 6 (role middleware).
+- Account 4 commits 7–8 need account 2 commits 2–3 (fixtures).
+- Account 4 commits 13–15 come last, after the other accounts finish.
+
+## Log
+
+| Date | Account | Commit # | Note |
+|---|---|---|---|

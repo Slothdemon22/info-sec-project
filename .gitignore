@@ -1,0 +1,16 @@
+# Never commit secrets
+secrets/
+*pat*.txt
+.env
+.env.*
+!.env.example
+*.db
+*.db-journal
+*.sqlite
+
+# Build / deps
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store

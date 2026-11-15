@@ -1,0 +1,11 @@
+{
+  "name": "Sample app (conflicting controls)",
+  "boundaries": [{ "id": "internal", "name": "Internal network" }],
+  "components": [
+    { "id": "api", "name": "API gateway", "type": "process", "boundaryId": "internal", "classification": "internal", "controls": ["allow-all", "deny-all"] },
+    { "id": "logs", "name": "Log store", "type": "datastore", "boundaryId": "internal", "classification": "confidential", "controls": ["plaintext-logging", "pii-redaction"] }
+  ],
+  "flows": [
+    { "id": "f1", "from": "api", "to": "logs", "protocol": "tls", "encrypted": true, "authenticated": true, "classification": "confidential" }
+  ]
+}
