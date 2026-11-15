@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 15/15 · A2 15/15 · A3 15/15 · A4 0/15 · Total 45/60
+Progress: A1 15/15 · A2 15/15 · A3 15/15 · A4 1/15 · Total 46/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -77,7 +77,7 @@ Owner paths: `packages/web`
 
 Owner paths: `tests/`, `.github/`, `docs/`
 
-- [ ] 1. `ci:` tuned workflow (Node matrix, Postgres and Redis services, caching)
+- [x] 1. `ci:` tuned workflow (Node matrix, Postgres and Redis services, caching)
 - [ ] 2. `chore(quality):` lint rules, pre-commit hooks with secret scan and typecheck
 - [ ] 3. `test(infra):` shared helpers, factories, user and role seed script
 - [ ] 4. `test(authz):` T4 role permission matrix across every endpoint
@@ -151,3 +151,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 3 | 13 | versioned reports, compare, download |
 | 2026-11-28 | 3 | 14 | audit viewer with verify, thresholds, users |
 | 2026-11-28 | 3 | 15 | skip link, titles, focus, announcer, name audit |
+| 2026-11-28 | 4 | 1 | Node matrix, services, concurrency, gitleaks config for test fixtures |

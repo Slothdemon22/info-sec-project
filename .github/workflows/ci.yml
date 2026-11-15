@@ -1,11 +1,33 @@
 name: CI
+
 on:
   push:
+    branches: [main]
   pull_request:
 
+# Read-only by default. A job asks for more only if it needs it.
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REDIS_URL: redis://127.0.0.1:6379
+  DATABASE_URL: postgres://policytwin:ci-only-password@127.0.0.1:5432/policytwin_test
+  TEST_DATABASE_URL: postgres://policytwin:ci-only-password@127.0.0.1:5432/policytwin_test
+
 jobs:
-  test:
+  checks:
+    name: Checks (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
     services:
       postgres:
         image: postgres:16-alpine
@@ -29,23 +51,39 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
-    env:
-      REDIS_URL: redis://127.0.0.1:6379
-      DATABASE_URL: postgres://policytwin:ci-only-password@127.0.0.1:5432/policytwin_test
-      TEST_DATABASE_URL: postgres://policytwin:ci-only-password@127.0.0.1:5432/policytwin_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - run: npm run build
+      - name: Engine coverage gate
+        if: matrix.node == 22
+        run: npm run coverage:engine
+
+  security:
+    name: Security scans
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the secret scan reads the whole push, not just the last commit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Reports known problems in dependencies. It does not block the build yet: a fix may not exist.
       - run: npm run audit:deps
         continue-on-error: true
       - name: Secret scan
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml

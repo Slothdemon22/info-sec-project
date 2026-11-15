@@ -1,0 +1,14 @@
+# Owner: account 4. Secret-scan settings. The default rules stay on; only fake values used by tests
+# and fixtures are allowed, so a real secret anywhere else still fails the build.
+title = "PolicyTwin secret scan"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Throwaway passwords and tokens used by tests and fixtures"
+paths = [
+  '''^packages/[^/]+/test/''',
+  '''^tests/''',
+  '''^fixtures/''',
+]
