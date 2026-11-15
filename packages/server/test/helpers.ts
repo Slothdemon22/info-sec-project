@@ -15,7 +15,7 @@ export interface TestDb {
 }
 
 /** Creates an isolated Postgres schema and a Redis connection (test DB index 15). */
-export async function makeTestDb(): Promise<TestDb> {
+export async function makeTestDb(opts: { migrate?: boolean } = {}): Promise<TestDb> {
   const url = process.env.TEST_DATABASE_URL;
   const redisUrl = process.env.REDIS_URL;
   if (!url || !redisUrl) {
@@ -25,7 +25,7 @@ export async function makeTestDb(): Promise<TestDb> {
   const admin = new pg.Pool({ connectionString: url, max: 1 });
   await admin.query(`CREATE SCHEMA ${schema}`);
   const db = openDb(url, { options: `-c search_path=${schema}` });
-  await migrate(db);
+  if (opts.migrate !== false) await migrate(db);
   const redis = await openRedis(`${redisUrl}/15`);
   const prefix = `test-${randomBytes(4).toString("hex")}`;
   return {

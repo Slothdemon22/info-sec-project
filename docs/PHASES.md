@@ -1,15 +1,15 @@
 # PolicyTwin: phase tracker
 
 15 commits per account, 60 in total. Tick a box (`[x]`) only after the commit's work is done,
-tested and committed. Commit messages use conventional-commit style (`feat`, `test`, `docs`,
-`chore`, `ci`) with no attribution lines.
+tested and committed. Commit messages are one short line in plain keywords (for example
+`schema migration done`), with no body and no attribution lines. The text next to each item below
+describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 0/15 · A2 0/15 · A3 0/15 · A4 0/15 · Total 0/60
+Progress: A1 2/15 · A2 0/15 · A3 0/15 · A4 0/15 · Total 2/60
 
-> Note for account 1, commit 1: the scaffold is already built in the working folder but is not
-> committed yet. Tick it once it is committed.
+Local only so far: nothing has been pushed to GitHub yet.
 
 ---
 
@@ -17,8 +17,8 @@ Progress: A1 0/15 · A2 0/15 · A3 0/15 · A4 0/15 · Total 0/60
 
 Owner paths: `packages/server`, `docker-compose.yml`, `.env.example`
 
-- [ ] 1. `chore:` initial scaffold (workspaces, shared contracts, Docker compose, env example)
-- [ ] 2. `feat(db):` migration system and full schema (users, models, versions, reviews, config)
+- [x] 1. `chore:` initial scaffold (workspaces, shared contracts, Docker compose, env example)
+- [x] 2. `feat(db):` migration system and full schema (users, models, versions, reviews, config)
 - [ ] 3. `feat(auth):` user repository, argon2 hashing, password policy
 - [ ] 4. `feat(auth):` login/logout with Redis sessions, secure cookie flags, expiry
 - [ ] 5. `feat(security):` CSRF protection, login rate limiting, lockout
@@ -106,3 +106,5 @@ Owner paths: `tests/`, `.github/`, `docs/`
 
 | Date | Account | Commit # | Note |
 |---|---|---|---|
+| 2026-11-28 | 1 | 1 | Initial scaffold committed locally |
+| 2026-11-28 | 1 | 2 | Migration runner with checksums, 2 migrations (initial schema; reviews and config), 33 tests passing |

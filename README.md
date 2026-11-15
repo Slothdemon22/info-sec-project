@@ -21,6 +21,7 @@ docs/             threat table, ownership, evidence
 cp .env.example .env        # then set a strong POSTGRES_PASSWORD and matching URLs
 docker compose up -d --wait # PostgreSQL 16 (127.0.0.1:5440) + Redis 7 (127.0.0.1:6380)
 npm install
+npm run migrate -w @policytwin/server   # apply database migrations (also runs on API start)
 npm run dev                 # API on 127.0.0.1:3000, UI on 127.0.0.1:5173
 npm test                    # uses an isolated schema in the policytwin_test database
 npm run typecheck
@@ -32,6 +33,13 @@ localhost only. Host ports are 5440 (Postgres) and 6380 (Redis) because the defa
 commonly used by other local containers; change `DB_PORT` / `REDIS_PORT` and the URLs in `.env`
 if needed. Redis holds server-side sessions (opaque cookie id, 30 min sliding expiry) and
 rate-limit counters; Postgres holds application data and the audit log.
+
+## Database migrations
+
+SQL files live in `packages/server/migrations/` as `NNN_name.sql` (contiguous from 001). Each is
+applied once, in order, inside a transaction, and its checksum is stored in `schema_migrations`.
+Never edit an applied migration: add a new numbered file instead. The runner refuses to start if
+an applied file was changed.
 
 ## Secrets
 
