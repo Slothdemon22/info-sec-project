@@ -1,42 +1,109 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import type { Role } from "@policytwin/shared";
-import { api } from "./api";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { Permission, Role } from "@policytwin/shared";
+import { api as defaultApi, client as defaultClient, ApiRequestError, type ApiClient, type Endpoints } from "./api";
+
+/**
+ * Owner: account 3. Who is signed in. The server owns the session (an HttpOnly cookie); this keeps
+ * only what the screens need: the username, the role and the permissions the server reported.
+ * Hiding a button is a convenience; the server still checks every request.
+ */
 
 export interface User {
   username: string;
   role: Role;
-  /** True only in dev preview mode: no server session exists, so API calls will be refused. */
-  preview: boolean;
 }
 
-interface AuthState {
+export type AuthStatus = "loading" | "signedOut" | "signedIn";
+
+export interface AuthState {
+  status: AuthStatus;
   user: User | null;
+  permissions: readonly Permission[];
+  /** A message for the sign-in screen, for example "Your session ended". */
+  notice: string | null;
+  has: (permission: Permission) => boolean;
   login: (username: string, password: string) => Promise<void>;
-  previewAs: (role: Role) => void;
-  logout: () => void;
+  logout: () => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  clearNotice: () => void;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+export const SESSION_ENDED = "Your session ended. Please sign in again.";
+export const SERVER_UNREACHABLE = "Cannot reach the server. Check your connection and try again.";
+export const PASSWORD_CHANGED = "Your password was changed. Please sign in again.";
+
+export function AuthProvider({ children, api = defaultApi, client = defaultClient }: { children: ReactNode; api?: Endpoints; client?: ApiClient }) {
+  const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<User | null>(null);
+  const [permissions, setPermissions] = useState<readonly Permission[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const signedOut = useCallback((message: string | null) => {
+    setUser(null);
+    setPermissions([]);
+    setStatus("signedOut");
+    setNotice(message);
+  }, []);
+
+  const signedIn = useCallback(async (session: { username: string; role: Role }) => {
+    const granted = await api.auth.permissions();
+    setUser({ username: session.username, role: session.role });
+    setPermissions(granted.permissions);
+    setStatus("signedIn");
+    setNotice(null);
+  }, [api]);
+
+  // A request that answers 401 while signed in means the session ended (idle or absolute timeout).
+  useEffect(() => {
+    client.onUnauthenticated = () => signedOut(SESSION_ENDED);
+    return () => {
+      client.onUnauthenticated = undefined;
+    };
+  }, [client, signedOut]);
+
+  // On start, ask the server whether the cookie still holds a valid session.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const session = await api.auth.me();
+        if (!cancelled) await signedIn(session);
+      } catch (err) {
+        if (cancelled) return;
+        const unreachable = err instanceof ApiRequestError && (err.code === "NETWORK" || err.code === "TIMEOUT");
+        signedOut(unreachable ? SERVER_UNREACHABLE : null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, signedIn, signedOut]);
 
   const value = useMemo<AuthState>(
     () => ({
+      status,
       user,
+      permissions,
+      notice,
+      has: (permission) => permissions.includes(permission),
       async login(username, password) {
-        const res = await api.auth.login(username, password);
-        setUser({ username: res.username, role: res.role, preview: false });
+        await signedIn(await api.auth.login(username, password));
       },
-      previewAs(role) {
-        if (import.meta.env.DEV) setUser({ username: `preview-${role}`, role, preview: true });
+      async logout() {
+        await api.auth.logout().catch(() => undefined); // signed out locally even if the server cannot be reached
+        client.setCsrfToken(null);
+        signedOut(null);
       },
-      logout() {
-        void api.auth.logout().catch(() => undefined);
-        setUser(null);
+      async changePassword(currentPassword, newPassword) {
+        await api.auth.changePassword(currentPassword, newPassword);
+        client.setCsrfToken(null); // the server ended every session, including this one
+        signedOut(PASSWORD_CHANGED);
       },
+      clearNotice: () => setNotice(null),
     }),
-    [user],
+    [status, user, permissions, notice, api, client, signedIn, signedOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

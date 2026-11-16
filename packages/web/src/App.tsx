@@ -1,8 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Loader } from "@mantine/core";
-import { can } from "@policytwin/shared";
-import { useAuth } from "./auth";
+import { RequireAuth, RequirePermission } from "./components/guards";
 import { Shell } from "./components/Shell";
 import { Login } from "./pages/Login";
 import { Overview } from "./pages/Overview";
@@ -15,24 +14,37 @@ import { Review } from "./pages/Review";
 import { Reports } from "./pages/Reports";
 import { Admin } from "./pages/Admin";
 
-export function App() {
-  const { user } = useAuth();
-  if (!user) return <Login />;
-
+function AppRoutes() {
   return (
-    <Shell>
-      <Routes>
-        <Route path="/" element={<Overview />} />
-        <Route path="/diagram" element={<Suspense fallback={<Loader />}><Diagram /></Suspense>} />
-        <Route path="/threats" element={<Threats />} />
-        <Route path="/risk" element={<Risk />} />
-        <Route path="/controls" element={<Controls />} />
-        <Route path="/review" element={<Review />} />
-        <Route path="/reports" element={<Reports />} />
-        {/* UI gating is cosmetic: the server enforces every permission. */}
-        <Route path="/admin" element={can(user.role, "audit:read") ? <Admin /> : <Navigate to="/" replace />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Shell>
+    <Routes>
+      <Route path="/" element={<Overview />} />
+      <Route path="/diagram" element={<Suspense fallback={<Loader />}><Diagram /></Suspense>} />
+      <Route path="/threats" element={<Threats />} />
+      <Route path="/risk" element={<Risk />} />
+      <Route path="/controls" element={<Controls />} />
+      <Route path="/review" element={<Review />} />
+      <Route path="/reports" element={<Reports />} />
+      {/* The permission check here is a convenience: the server enforces it on every request. */}
+      <Route path="/admin" element={<RequirePermission permission="audit:read"><Admin /></RequirePermission>} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route
+        path="/*"
+        element={
+          <RequireAuth>
+            <Shell>
+              <AppRoutes />
+            </Shell>
+          </RequireAuth>
+        }
+      />
+    </Routes>
   );
 }

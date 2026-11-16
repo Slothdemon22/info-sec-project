@@ -1,12 +1,12 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  ActionIcon, Alert, AppShell, Avatar, Badge, Burger, Button, Group, Menu, NavLink, Select, Text,
+  ActionIcon, AppShell, Avatar, Badge, Burger, Button, Group, Menu, NavLink, Select, Text,
   useComputedColorScheme, useMantineColorScheme,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { can } from "@policytwin/shared";
 import { useAuth } from "../auth";
+import { ChangePasswordModal } from "./ChangePasswordModal";
 import { FIXTURES, useModel, type FixtureName } from "../model";
 import { tokens } from "../theme";
 
@@ -25,7 +25,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const [opened, { toggle, close }] = useDisclosure();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, has } = useAuth();
+  const [changingPassword, setChangingPassword] = useState(false);
   const { name, setName } = useModel();
   const { setColorScheme } = useMantineColorScheme();
   const scheme = useComputedColorScheme("light");
@@ -65,7 +66,8 @@ export function Shell({ children }: { children: ReactNode }) {
               </Menu.Target>
               <Menu.Dropdown>
                 <Menu.Label>Signed in as {user.username} ({user.role})</Menu.Label>
-                <Menu.Item onClick={logout}>Sign out</Menu.Item>
+                <Menu.Item onClick={() => setChangingPassword(true)}>Change password</Menu.Item>
+                <Menu.Item onClick={() => void logout()}>Sign out</Menu.Item>
               </Menu.Dropdown>
             </Menu>
           </Group>
@@ -73,7 +75,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </AppShell.Header>
 
       <AppShell.Navbar p="xs">
-        {NAV.filter((n) => !("adminOnly" in n) || can(user.role, "audit:read")).map((n) => (
+        {NAV.filter((n) => !("adminOnly" in n) || has("audit:read")).map((n) => (
           <NavLink
             key={n.path}
             label={n.label}
@@ -86,12 +88,8 @@ export function Shell({ children }: { children: ReactNode }) {
       </AppShell.Navbar>
 
       <AppShell.Main>
-        {user.preview && (
-          <Alert color="yellow" mb="md" title="Dev preview mode">
-            Not signed in to the server. Data shown is a local sample; real API calls will be refused.
-          </Alert>
-        )}
         {children}
+        <ChangePasswordModal opened={changingPassword} onClose={() => setChangingPassword(false)} />
       </AppShell.Main>
     </AppShell>
   );
