@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 15/15 · A2 3/15 · A3 0/15 · A4 0/15 · Total 18/60
+Progress: A1 15/15 · A2 4/15 · A3 0/15 · A4 0/15 · Total 19/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -40,7 +40,7 @@ Owner paths: `packages/engine`, `fixtures/`
 - [x] 1. `feat(engine):` stricter validation (duplicate IDs, dangling references, boundary integrity)
 - [x] 2. `feat(fixtures):` good sample architectures (web app, microservices, IoT)
 - [x] 3. `feat(fixtures):` adverse samples (missing boundary, conflicting controls, malformed, oversized)
-- [ ] 4. `feat(stride):` spoofing and tampering rules
+- [x] 4. `feat(stride):` spoofing and tampering rules
 - [ ] 5. `feat(stride):` repudiation and denial-of-service rules
 - [ ] 6. `feat(stride):` information disclosure and privilege escalation rules, classification-aware
 - [ ] 7. `feat(risk):` configurable thresholds with validated config
@@ -124,3 +124,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 2 | 1 | Validation adds empty model, self-loop, external-to-external, duplicate id (all lists), duplicate flow, orphan component and empty boundary checks with error/warning severity, 281 tests passing |
 | 2026-11-28 | 2 | 2 | Two new good fixtures (microservices, IoT), fixture manifest and README, tests proving good fixtures have no issues or threats and protected boundary crossings, 294 tests passing |
 | 2026-11-28 | 2 | 3 | Five new adverse fixtures (unencrypted PII, no authentication, exposed datastore, weak process, structural errors) plus oversized input, manifest updated, tests assert the specific rule and element for each, 309 tests passing |
+| 2026-11-28 | 2 | 4 | STRIDE rules are now a data-driven table; added S-002, S-003 (unauthenticated sensitive or external flows) and T-002 (datastore integrity), classification-aware impact helper, per-rule tests and fixture checks, 330 tests passing |
