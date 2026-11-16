@@ -22,7 +22,8 @@
     "coverage:engine": "vitest run --coverage --coverage.include=packages/engine/src/** --coverage.reporter=text --coverage.thresholds.lines=90 --coverage.thresholds.statements=90 --coverage.thresholds.functions=90 --coverage.thresholds.branches=90",
     "hooks:install": "git config core.hooksPath .githooks",
     "scan:secrets": "node scripts/scan-secrets.mjs",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "seed:users": "tsx scripts/seed-users.ts"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",
