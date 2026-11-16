@@ -21,6 +21,7 @@
     "audit:deps": "npm audit --audit-level=high"
   },
   "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
