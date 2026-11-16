@@ -1,0 +1,19 @@
+{
+  "name": "Order system (no peer authentication)",
+  "boundaries": [
+    { "id": "internet", "name": "Internet" },
+    { "id": "dmz", "name": "DMZ" },
+    { "id": "internal", "name": "Internal network" }
+  ],
+  "components": [
+    { "id": "customer", "name": "Customer browser", "type": "external", "boundaryId": "internet", "classification": "public", "controls": [] },
+    { "id": "gateway", "name": "Gateway", "type": "process", "boundaryId": "dmz", "classification": "internal", "controls": ["waf", "rate-limiting", "tls"] },
+    { "id": "orders", "name": "Orders service", "type": "process", "boundaryId": "internal", "classification": "internal", "controls": ["least-privilege"] },
+    { "id": "ledger", "name": "Ledger", "type": "datastore", "boundaryId": "internal", "classification": "confidential", "controls": ["encryption-at-rest", "least-privilege", "integrity-checks"] }
+  ],
+  "flows": [
+    { "id": "f1", "from": "customer", "to": "gateway", "label": "Requests", "protocol": "https", "encrypted": true, "authenticated": false, "classification": "internal" },
+    { "id": "f2", "from": "gateway", "to": "orders", "label": "Forwarded calls", "protocol": "https", "encrypted": true, "authenticated": false, "classification": "internal" },
+    { "id": "f3", "from": "orders", "to": "ledger", "label": "Ledger writes", "protocol": "tls", "encrypted": true, "authenticated": false, "classification": "confidential" }
+  ]
+}

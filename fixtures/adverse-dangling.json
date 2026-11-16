@@ -1,0 +1,18 @@
+{
+  "name": "Broken diagram (structural errors)",
+  "boundaries": [
+    { "id": "b1", "name": "Zone" },
+    { "id": "b2", "name": "Unused zone" }
+  ],
+  "components": [
+    { "id": "a", "name": "Service A", "type": "process", "boundaryId": "b1", "classification": "internal", "controls": ["least-privilege"] },
+    { "id": "b", "name": "Store B", "type": "datastore", "boundaryId": "ghost-zone", "classification": "internal", "controls": ["least-privilege"] },
+    { "id": "c", "name": "Forgotten service", "type": "process", "boundaryId": "b1", "classification": "internal", "controls": ["least-privilege"] }
+  ],
+  "flows": [
+    { "id": "f1", "from": "a", "to": "b", "label": "Writes", "protocol": "tcp", "encrypted": true, "authenticated": true, "classification": "internal" },
+    { "id": "f2", "from": "a", "to": "nobody", "label": "Points nowhere", "protocol": "tcp", "encrypted": true, "authenticated": true, "classification": "internal" },
+    { "id": "f3", "from": "a", "to": "a", "label": "Calls itself", "protocol": "tcp", "encrypted": true, "authenticated": true, "classification": "internal" },
+    { "id": "f4", "from": "a", "to": "b", "label": "Writes again", "protocol": "tcp", "encrypted": true, "authenticated": true, "classification": "internal" }
+  ]
+}

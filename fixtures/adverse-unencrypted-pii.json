@@ -1,0 +1,16 @@
+{
+  "name": "Customer portal (unencrypted sensitive data)",
+  "boundaries": [
+    { "id": "internet", "name": "Internet" },
+    { "id": "internal", "name": "Internal network" }
+  ],
+  "components": [
+    { "id": "customer", "name": "Customer browser", "type": "external", "boundaryId": "internet", "classification": "public", "controls": [] },
+    { "id": "api", "name": "Portal API", "type": "process", "boundaryId": "internal", "classification": "internal", "controls": ["least-privilege"] },
+    { "id": "db", "name": "Customer records", "type": "datastore", "boundaryId": "internal", "classification": "restricted", "controls": ["least-privilege"] }
+  ],
+  "flows": [
+    { "id": "f1", "from": "customer", "to": "api", "label": "Login over plain HTTP", "protocol": "http", "encrypted": false, "authenticated": true, "classification": "internal" },
+    { "id": "f2", "from": "api", "to": "db", "label": "Records over plain TCP", "protocol": "tcp", "encrypted": false, "authenticated": true, "classification": "restricted" }
+  ]
+}

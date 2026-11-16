@@ -6,6 +6,12 @@
     { "file": "good-iot.json", "kind": "good", "summary": "Sensor, edge gateway and cloud API with an operator console. Rate limiting and logging where needed." },
     { "file": "missing-boundary.json", "kind": "adverse", "summary": "No trust boundaries at all, unencrypted and unauthenticated flows carrying restricted data." },
     { "file": "conflicting-controls.json", "kind": "adverse", "summary": "Two components whose controls contradict each other." },
-    { "file": "malformed.json", "kind": "malformed", "summary": "Fails schema validation: wrong types, bad ids and unknown enum values." }
+    { "file": "adverse-unencrypted-pii.json", "kind": "adverse", "summary": "Restricted customer records travel over plain TCP and logins over plain HTTP." },
+    { "file": "adverse-no-authentication.json", "kind": "adverse", "summary": "Encrypted but unauthenticated flows across two boundaries and into a confidential ledger." },
+    { "file": "adverse-exposed-datastore.json", "kind": "adverse", "summary": "An external partner reaches a restricted datastore directly, and that datastore has no controls." },
+    { "file": "adverse-weak-process.json", "kind": "adverse", "summary": "A confidential internet-facing API with no rate limiting, logging or privilege controls, next to a process with no controls at all." },
+    { "file": "adverse-dangling.json", "kind": "adverse", "summary": "Structural errors: unknown boundary, dangling flow, self-loop, duplicate flow, orphan component and empty boundary." },
+    { "file": "malformed.json", "kind": "malformed", "summary": "Fails schema validation: wrong types, bad ids and unknown enum values." },
+    { "file": "oversized.json", "kind": "malformed", "summary": "501 components, one more than the schema allows. Used for size-limit tests." }
   ]
 }
