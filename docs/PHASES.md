@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 15/15 · A2 15/15 · A3 15/15 · A4 3/15 · Total 48/60
+Progress: A1 15/15 · A2 15/15 · A3 15/15 · A4 4/15 · Total 49/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -80,7 +80,7 @@ Owner paths: `tests/`, `.github/`, `docs/`
 - [x] 1. `ci:` tuned workflow (Node matrix, Postgres and Redis services, caching)
 - [x] 2. `chore(quality):` lint rules, pre-commit hooks with secret scan and typecheck
 - [x] 3. `test(infra):` shared helpers, factories, user and role seed script
-- [ ] 4. `test(authz):` T4 role permission matrix across every endpoint
+- [x] 4. `test(authz):` T4 role permission matrix across every endpoint
 - [ ] 5. `test(auth):` sessions, cookie flags, expiry, lockout, rate limits
 - [ ] 6. `test(security):` SQL injection, XSS and CSRF probe suites
 - [ ] 7. `test:` T1–T3 (sample architectures, missing boundary, conflicting controls) with recorded evidence
@@ -154,3 +154,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 4 | 1 | Node matrix, services, concurrency, gitleaks config for test fixtures |
 | 2026-11-28 | 4 | 2 | stricter lint, secret scanner, pre-commit hook with typecheck |
 | 2026-11-28 | 4 | 3 | harness, factories, role seed script |
+| 2026-11-28 | 4 | 4 | T4 matrix over every endpoint and role, coverage check, evidence records |
