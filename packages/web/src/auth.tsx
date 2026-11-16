@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Permission, Role } from "@policytwin/shared";
-import { api as defaultApi, client as defaultClient, ApiRequestError, type ApiClient, type Endpoints } from "./api";
+import { ApiRequestError, type ApiClient, type Endpoints } from "./api";
+import { useApi } from "./api/context";
 
 /**
  * Owner: account 3. Who is signed in. The server owns the session (an HttpOnly cookie); this keeps
@@ -34,7 +35,10 @@ export const SESSION_ENDED = "Your session ended. Please sign in again.";
 export const SERVER_UNREACHABLE = "Cannot reach the server. Check your connection and try again.";
 export const PASSWORD_CHANGED = "Your password was changed. Please sign in again.";
 
-export function AuthProvider({ children, api = defaultApi, client = defaultClient }: { children: ReactNode; api?: Endpoints; client?: ApiClient }) {
+export function AuthProvider({ children, api: apiProp, client: clientProp }: { children: ReactNode; api?: Endpoints; client?: ApiClient }) {
+  const context = useApi();
+  const api = apiProp ?? context.api;
+  const client = clientProp ?? context.client;
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [user, setUser] = useState<User | null>(null);
   const [permissions, setPermissions] = useState<readonly Permission[]>([]);

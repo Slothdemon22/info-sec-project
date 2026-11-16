@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 15/15 · A2 15/15 · A3 3/15 · A4 0/15 · Total 33/60
+Progress: A1 15/15 · A2 15/15 · A3 4/15 · A4 0/15 · Total 34/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -60,7 +60,7 @@ Owner paths: `packages/web`
 - [x] 1. `feat(web):` design tokens, theme polish, responsive layout refinement
 - [x] 2. `feat(web):` API client with CSRF handling and error mapping
 - [x] 3. `feat(web):` real login, session-expiry handling, route guards
-- [ ] 4. `feat(web):` model list, create and delete with confirmation
+- [x] 4. `feat(web):` model list, create and delete with confirmation
 - [ ] 5. `feat(diagram):` add and remove components and trust boundaries
 - [ ] 6. `feat(diagram):` draw flows, validated properties form
 - [ ] 7. `feat(diagram):` save and load via API, undo/redo, draft autosave
@@ -139,3 +139,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 3 | 1 | Design tokens (severity and status colours and labels, diagram colours, sizes), shared theme, reusable page header, badges, stat card and empty state, responsive shell with account menu, reduced-motion and focus styles, component test setup with jsdom, 564 tests passing |
 | 2026-11-28 | 3 | 2 | Same-origin only API client (paths must start with /api/), CSRF token learned at sign-in and sent on writes, one refresh and retry if stale, timeouts and cancellation, errors mapped to stable codes with plain-language messages, typed endpoint functions for every server route, 599 tests passing |
 | 2026-11-28 | 3 | 3 | Real sign-in replaces the dev preview: session restored on start, expiry (401) returns to sign-in with a notice, generic failure message, rate-limit wait time shown, safe return path, route guards by permission, change-password dialog with live policy hints, 641 tests passing |
+| 2026-11-28 | 3 | 4 | Model list from the API (paging, loading, empty and error states), create from empty or sample, import a JSON file with client-side checks and server warnings, delete only after typing the model's name, owner or admin rule, per-model page with overview and rename, 690 tests passing |

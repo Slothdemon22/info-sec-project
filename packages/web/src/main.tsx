@@ -8,7 +8,6 @@ import { MantineProvider } from "@mantine/core";
 import { Notifications } from "@mantine/notifications";
 import { App } from "./App";
 import { AuthProvider } from "./auth";
-import { ModelProvider } from "./model";
 import { theme } from "./theme";
 
 const root = document.getElementById("root");
@@ -20,9 +19,7 @@ createRoot(root).render(
       <Notifications position="top-right" />
       <BrowserRouter>
         <AuthProvider>
-          <ModelProvider>
-            <App />
-          </ModelProvider>
+          <App />
         </AuthProvider>
       </BrowserRouter>
     </MantineProvider>

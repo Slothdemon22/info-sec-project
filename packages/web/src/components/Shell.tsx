@@ -1,24 +1,17 @@
 import { useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  ActionIcon, AppShell, Avatar, Badge, Burger, Button, Group, Menu, NavLink, Select, Text,
+  ActionIcon, AppShell, Avatar, Badge, Burger, Button, Group, Menu, NavLink, Text,
   useComputedColorScheme, useMantineColorScheme,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { useAuth } from "../auth";
 import { ChangePasswordModal } from "./ChangePasswordModal";
-import { FIXTURES, useModel, type FixtureName } from "../model";
 import { tokens } from "../theme";
 
 const NAV = [
-  { path: "/", label: "Overview" },
-  { path: "/diagram", label: "Diagram" },
-  { path: "/threats", label: "Threats (STRIDE)" },
-  { path: "/risk", label: "Risk matrix" },
-  { path: "/controls", label: "Controls" },
-  { path: "/review", label: "Review" },
-  { path: "/reports", label: "Reports" },
-  { path: "/admin", label: "Admin & audit", adminOnly: true },
+  { path: "/", label: "Models", match: (p: string) => p === "/" || p.startsWith("/models") },
+  { path: "/admin", label: "Admin & audit", match: (p: string) => p.startsWith("/admin"), adminOnly: true },
 ] as const;
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -27,7 +20,6 @@ export function Shell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { user, logout, has } = useAuth();
   const [changingPassword, setChangingPassword] = useState(false);
-  const { name, setName } = useModel();
   const { setColorScheme } = useMantineColorScheme();
   const scheme = useComputedColorScheme("light");
 
@@ -46,15 +38,6 @@ export function Shell({ children }: { children: ReactNode }) {
             <Text fw={700}>PolicyTwin</Text>
           </Group>
           <Group wrap="nowrap" gap="xs">
-            <Select
-              aria-label="Sample architecture"
-              size="xs"
-              w={190}
-              data={Object.keys(FIXTURES)}
-              value={name}
-              onChange={(v) => v && setName(v as FixtureName)}
-              visibleFrom="lg"
-            />
             <ActionIcon variant="default" size="lg" aria-label="Toggle color scheme" onClick={() => setColorScheme(scheme === "dark" ? "light" : "dark")}>
               {scheme === "dark" ? "☀" : "☾"}
             </ActionIcon>
@@ -79,7 +62,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <NavLink
             key={n.path}
             label={n.label}
-            active={pathname === n.path}
+            active={n.match(pathname)}
             onClick={() => { navigate(n.path); close(); }}
             style={{ minHeight: tokens.touchTarget }}
           />
