@@ -14,30 +14,65 @@ export async function openRedis(url = process.env.REDIS_URL): Promise<Redis> {
   return client;
 }
 
+/** Session data lives only in Redis. The role is read from the database on each request. */
 export interface SessionData {
   userId: string;
-  role: "admin" | "analyst" | "viewer";
+  /** Milliseconds since epoch; used to enforce the absolute session lifetime. */
+  createdAt: number;
 }
 
-const SESSION_PREFIX = "sess:";
+export interface SessionOptions {
+  /** Seconds of inactivity before a session expires (sliding window). */
+  idleSeconds: number;
+  /** Hard limit in seconds from login, no matter how active the user is. */
+  absoluteSeconds: number;
+}
 
-/** Server-side sessions: the cookie holds only an opaque random id, data and expiry live in Redis. */
-export function createSessionStore(redis: Redis, ttlSeconds = 30 * 60) {
+export const DEFAULT_SESSION_OPTIONS: SessionOptions = {
+  idleSeconds: 30 * 60,
+  absoluteSeconds: 8 * 60 * 60,
+};
+
+const SESSION_PREFIX = "sess:";
+const SID_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+export type SessionStore = ReturnType<typeof createSessionStore>;
+
+/** Server-side sessions: the cookie holds only an opaque random id; data and expiry live in Redis. */
+export function createSessionStore(redis: Redis, options: SessionOptions = DEFAULT_SESSION_OPTIONS) {
   return {
-    async create(data: SessionData): Promise<string> {
+    async create(userId: string): Promise<string> {
       const sid = randomBytes(32).toString("base64url");
-      await redis.set(SESSION_PREFIX + sid, JSON.stringify(data), { EX: ttlSeconds });
+      const data: SessionData = { userId, createdAt: Date.now() };
+      await redis.set(SESSION_PREFIX + sid, JSON.stringify(data), { EX: options.idleSeconds });
       return sid;
     },
+
+    /** Returns the session if it is valid, extending the idle window. Expired ones are removed. */
     async get(sid: string): Promise<SessionData | null> {
-      if (!/^[A-Za-z0-9_-]{43}$/.test(sid)) return null;
-      const raw = await redis.get(SESSION_PREFIX + sid);
+      if (!SID_PATTERN.test(sid)) return null;
+      const key = SESSION_PREFIX + sid;
+      const raw = await redis.get(key);
       if (!raw) return null;
-      await redis.expire(SESSION_PREFIX + sid, ttlSeconds); // sliding expiry
-      return JSON.parse(raw) as SessionData;
+      let data: SessionData;
+      try {
+        data = JSON.parse(raw) as SessionData;
+      } catch {
+        await redis.del(key);
+        return null;
+      }
+      const remainingMs = options.absoluteSeconds * 1000 - (Date.now() - data.createdAt);
+      if (remainingMs <= 0) {
+        await redis.del(key);
+        return null;
+      }
+      const ttl = Math.max(1, Math.min(options.idleSeconds, Math.ceil(remainingMs / 1000)));
+      await redis.expire(key, ttl);
+      return data;
     },
+
     async destroy(sid: string): Promise<void> {
-      await redis.del(SESSION_PREFIX + sid);
+      if (SID_PATTERN.test(sid)) await redis.del(SESSION_PREFIX + sid);
     },
   };
 }

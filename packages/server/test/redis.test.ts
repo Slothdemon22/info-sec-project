@@ -11,26 +11,55 @@ afterAll(async () => {
 });
 
 describe("sessions (Redis)", () => {
+  const options = { idleSeconds: 60, absoluteSeconds: 3600 };
+
   it("creates, reads and destroys a session", async () => {
-    const store = createSessionStore(t.redis, 60);
-    const sid = await store.create({ userId: `${t.prefix}-u1`, role: "analyst" });
+    const store = createSessionStore(t.redis, options);
+    const sid = await store.create(`${t.prefix}-u1`);
     expect(sid).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(await store.get(sid)).toEqual({ userId: `${t.prefix}-u1`, role: "analyst" });
+    const data = await store.get(sid);
+    expect(data?.userId).toBe(`${t.prefix}-u1`);
+    expect(data?.createdAt).toBeLessThanOrEqual(Date.now());
     await store.destroy(sid);
     expect(await store.get(sid)).toBeNull();
   });
 
-  it("rejects malformed session ids without touching Redis keys", async () => {
-    const store = createSessionStore(t.redis, 60);
-    expect(await store.get("../../etc/passwd")).toBeNull();
-    expect(await store.get("")).toBeNull();
+  it("issues a different id every time", async () => {
+    const store = createSessionStore(t.redis, options);
+    const [a, b] = [await store.create(`${t.prefix}-a`), await store.create(`${t.prefix}-a`)];
+    expect(a).not.toBe(b);
+    await store.destroy(a);
+    await store.destroy(b);
   });
 
-  it("expires sessions after the TTL", async () => {
-    const store = createSessionStore(t.redis, 1);
-    const sid = await store.create({ userId: `${t.prefix}-u2`, role: "viewer" });
+  it("rejects malformed session ids without touching Redis keys", async () => {
+    const store = createSessionStore(t.redis, options);
+    expect(await store.get("../../etc/passwd")).toBeNull();
+    expect(await store.get("")).toBeNull();
+    await expect(store.destroy("*")).resolves.toBeUndefined();
+  });
+
+  it("expires sessions after the idle time", async () => {
+    const store = createSessionStore(t.redis, { idleSeconds: 1, absoluteSeconds: 3600 });
+    const sid = await store.create(`${t.prefix}-u2`);
     await new Promise((r) => setTimeout(r, 1500));
     expect(await store.get(sid)).toBeNull();
+  });
+
+  it("enforces the absolute lifetime even when the session stays active", async () => {
+    const store = createSessionStore(t.redis, { idleSeconds: 60, absoluteSeconds: 1 });
+    const sid = await store.create(`${t.prefix}-u3`);
+    expect(await store.get(sid)).not.toBeNull();
+    await new Promise((r) => setTimeout(r, 1200));
+    expect(await store.get(sid)).toBeNull();
+  });
+
+  it("removes a corrupted session value", async () => {
+    const store = createSessionStore(t.redis, options);
+    const sid = await store.create(`${t.prefix}-u4`);
+    await t.redis.set(`sess:${sid}`, "not json", { EX: 60 });
+    expect(await store.get(sid)).toBeNull();
+    expect(await t.redis.exists(`sess:${sid}`)).toBe(0);
   });
 });
 

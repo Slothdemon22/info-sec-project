@@ -1,0 +1,97 @@
+import { Router } from "express";
+import { z } from "zod";
+import { apiError, ERROR_CODES } from "@policytwin/shared";
+import { appendAudit } from "../audit";
+import {
+  clearSessionCookie, currentUser, readSessionId, requestIdOf, requireAuth, setSessionCookie,
+  type AuthDeps,
+} from "../auth";
+import { dummyHash, hashPassword, needsRehash, verifyPassword } from "../passwords";
+import { findUserForLogin, updatePasswordHash } from "../users";
+
+const LoginSchema = z.object({
+  username: z.string().min(1).max(64),
+  password: z.string().min(1).max(128),
+});
+
+/** Owner: account 1. POST /login, POST /logout, GET /me. Mounted at /api/auth. */
+export function authRouter(deps: AuthDeps): Router {
+  const { db, sessions, config } = deps;
+  const router = Router();
+
+  // Responses here describe the current user, so they must never be cached.
+  router.use((_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  });
+
+  router.post("/login", async (req, res) => {
+    const requestId = requestIdOf(req);
+    const parsed = LoginSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(ERROR_CODES.VALIDATION_FAILED.status).json(apiError("VALIDATION_FAILED", requestId));
+      return;
+    }
+    const { username, password } = parsed.data;
+
+    const user = await findUserForLogin(db, username);
+    // Always verify against a hash so unknown usernames cost the same time as wrong passwords.
+    const matches = await verifyPassword(user?.passwordHash ?? (await dummyHash()), password);
+
+    if (!user || user.disabled || !matches) {
+      await appendAudit(db, {
+        actorId: user?.id ?? null,
+        action: "login_failed",
+        target: "login",
+        outcome: "denied",
+        details: { reason: "invalid_credentials", requestId: requestId ?? null },
+      });
+      // Same response for every failure so the API never reveals which part was wrong.
+      res.status(ERROR_CODES.UNAUTHENTICATED.status).json(apiError("UNAUTHENTICATED", requestId));
+      return;
+    }
+
+    if (needsRehash(user.passwordHash)) {
+      await updatePasswordHash(db, user.id, await hashPassword(password));
+    }
+
+    // Always issue a fresh session id on login and drop any old one (prevents session fixation).
+    const oldSid = readSessionId(req, config);
+    if (oldSid) await sessions.destroy(oldSid);
+    const sid = await sessions.create(user.id);
+    setSessionCookie(res, config, sid);
+
+    await appendAudit(db, {
+      actorId: user.id,
+      action: "login",
+      target: "login",
+      outcome: "success",
+      details: { requestId: requestId ?? null },
+    });
+    res.json({ username: user.username, role: user.role });
+  });
+
+  router.post("/logout", async (req, res) => {
+    const sid = readSessionId(req, config);
+    const session = sid ? await sessions.get(sid) : null;
+    if (sid) await sessions.destroy(sid);
+    clearSessionCookie(res, config);
+    if (session) {
+      await appendAudit(db, {
+        actorId: session.userId,
+        action: "logout",
+        target: "logout",
+        outcome: "success",
+        details: { requestId: requestIdOf(req) ?? null },
+      });
+    }
+    res.json({ status: "ok" });
+  });
+
+  router.get("/me", requireAuth(deps), (_req, res) => {
+    const user = currentUser(res);
+    res.json({ username: user.username, role: user.role });
+  });
+
+  return router;
+}
