@@ -1,4 +1,6 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
+import { Loader } from "@mantine/core";
 import { RequireAuth, RequirePermission } from "./components/guards";
 import { Shell } from "./components/Shell";
 import { Admin } from "./pages/Admin";
@@ -6,6 +8,8 @@ import { Login } from "./pages/Login";
 import { ModelLayout } from "./pages/ModelLayout";
 import { ModelOverview } from "./pages/ModelOverview";
 import { Models } from "./pages/Models";
+// Cytoscape is large, so the diagram page loads on demand.
+const Diagram = lazy(() => import("./pages/Diagram").then((m) => ({ default: m.Diagram })));
 
 function AppRoutes() {
   return (
@@ -13,6 +17,7 @@ function AppRoutes() {
       <Route path="/" element={<Models />} />
       <Route path="/models/:modelId" element={<ModelLayout />}>
         <Route index element={<ModelOverview />} />
+        <Route path="diagram" element={<Suspense fallback={<Loader />}><Diagram /></Suspense>} />
         <Route path="*" element={<Navigate to=".." relative="path" replace />} />
       </Route>
       {/* The permission check here is a convenience: the server enforces it on every request. */}
