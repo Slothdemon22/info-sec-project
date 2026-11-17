@@ -11,10 +11,12 @@ import { makeTestDb, type TestDb } from "./helpers";
 const PASSWORD = "violet-harbor-lantern-42";
 let t: TestDb;
 let app: Express;
+// Limits are raised here because these tests log in many times from the same address.
+const appOptions = () => ({ cookieSecure: false, redisPrefix: `${t.prefix}-auth-`, loginIpLimit: 10_000, loginUserLimit: 50 });
 
 beforeAll(async () => {
   t = await makeTestDb();
-  app = createApp(t.db, t.redis, { cookieSecure: false });
+  app = createApp(t.db, t.redis, appOptions());
   await createUser(t.db, { username: "alice", password: PASSWORD, role: "analyst" });
 });
 afterAll(async () => {
@@ -27,12 +29,18 @@ const cookieOf = (res: request.Response): string => {
   return list[0] ?? "";
 };
 
+async function signIn(target: Express, username = "alice") {
+  const res = await request(target).post("/api/auth/login").send({ username, password: PASSWORD });
+  return { res, cookie: cookieOf(res).split(";")[0] ?? "", csrf: String(res.body.csrfToken) };
+}
+
 describe("login", () => {
   it("signs in and sets a hardened session cookie", async () => {
-    const res = await request(app).post("/api/auth/login").send({ username: "alice", password: PASSWORD });
+    const { res } = await signIn(app);
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ username: "alice", role: "analyst" });
-    expect(JSON.stringify(res.body)).not.toMatch(/hash|password/i);
+    expect(res.body).toMatchObject({ username: "alice", role: "analyst" });
+    expect(Object.keys(res.body).sort()).toEqual(["csrfToken", "role", "username"]);
+    expect(res.body.csrfToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
     const cookie = cookieOf(res);
     expect(cookie).toMatch(/^sid=[A-Za-z0-9_-]{43};/);
     expect(cookie).toContain("HttpOnly");
@@ -44,8 +52,8 @@ describe("login", () => {
   });
 
   it("uses a Secure __Host- cookie when configured for HTTPS", async () => {
-    const secureApp = createApp(t.db, t.redis, { cookieSecure: true });
-    const res = await request(secureApp).post("/api/auth/login").send({ username: "alice", password: PASSWORD });
+    const secureApp = createApp(t.db, t.redis, { ...appOptions(), cookieSecure: true });
+    const { res } = await signIn(secureApp);
     const cookie = cookieOf(res);
     expect(cookie).toMatch(/^__Host-sid=/);
     expect(cookie).toContain("Secure");
@@ -116,10 +124,11 @@ describe("session", () => {
   it("returns the current user for a valid session and 401 without one", async () => {
     const agent = request.agent(app);
     expect((await agent.get("/api/auth/me")).status).toBe(401);
-    await agent.post("/api/auth/login").send({ username: "alice", password: PASSWORD });
+    const login = await agent.post("/api/auth/login").send({ username: "alice", password: PASSWORD });
     const me = await agent.get("/api/auth/me");
     expect(me.status).toBe(200);
-    expect(me.body).toEqual({ username: "alice", role: "analyst" });
+    expect(me.body).toMatchObject({ username: "alice", role: "analyst" });
+    expect(me.body.csrfToken).toBe(login.body.csrfToken);
   });
 
   it("rejects garbage, forged and path-like cookies", async () => {
@@ -131,13 +140,12 @@ describe("session", () => {
   });
 
   it("logout invalidates the session on the server and clears the cookie", async () => {
-    const login = await request(app).post("/api/auth/login").send({ username: "alice", password: PASSWORD });
-    const sidCookie = cookieOf(login).split(";")[0] ?? "";
-    const out = await request(app).post("/api/auth/logout").set("Cookie", sidCookie);
+    const { cookie, csrf } = await signIn(app);
+    const out = await request(app).post("/api/auth/logout").set("Cookie", cookie).set("X-CSRF-Token", csrf);
     expect(out.status).toBe(200);
     expect(cookieOf(out)).toMatch(/^sid=;/);
     // Replaying the old cookie must fail: the session is gone server-side.
-    const replay = await request(app).get("/api/auth/me").set("Cookie", sidCookie);
+    const replay = await request(app).get("/api/auth/me").set("Cookie", cookie);
     expect(replay.status).toBe(401);
   });
 
@@ -147,19 +155,18 @@ describe("session", () => {
   });
 
   it("issues a new session id on every login and drops the old one", async () => {
-    const first = await request(app).post("/api/auth/login").send({ username: "alice", password: PASSWORD });
-    const oldCookie = cookieOf(first).split(";")[0] ?? "";
-    const second = await request(app).post("/api/auth/login").set("Cookie", oldCookie).send({ username: "alice", password: PASSWORD });
+    const first = await signIn(app);
+    const second = await request(app).post("/api/auth/login").set("Cookie", first.cookie).send({ username: "alice", password: PASSWORD });
     const newCookie = cookieOf(second).split(";")[0] ?? "";
-    expect(newCookie).not.toBe(oldCookie);
-    expect((await request(app).get("/api/auth/me").set("Cookie", oldCookie)).status).toBe(401);
+    expect(newCookie).not.toBe(first.cookie);
+    expect(second.body.csrfToken).not.toBe(first.csrf);
+    expect((await request(app).get("/api/auth/me").set("Cookie", first.cookie)).status).toBe(401);
     expect((await request(app).get("/api/auth/me").set("Cookie", newCookie)).status).toBe(200);
   });
 
   it("expires an idle session", async () => {
-    const shortApp = createApp(t.db, t.redis, { cookieSecure: false, sessionIdleSeconds: 1 });
-    const login = await request(shortApp).post("/api/auth/login").send({ username: "alice", password: PASSWORD });
-    const cookie = cookieOf(login).split(";")[0] ?? "";
+    const shortApp = createApp(t.db, t.redis, { ...appOptions(), sessionIdleSeconds: 1 });
+    const { cookie } = await signIn(shortApp);
     expect((await request(shortApp).get("/api/auth/me").set("Cookie", cookie)).status).toBe(200);
     await new Promise((r) => setTimeout(r, 1500));
     expect((await request(shortApp).get("/api/auth/me").set("Cookie", cookie)).status).toBe(401);
@@ -167,8 +174,7 @@ describe("session", () => {
 
   it("ends the session when the user is disabled", async () => {
     await createUser(t.db, { username: "temp", password: PASSWORD, role: "viewer" });
-    const login = await request(app).post("/api/auth/login").send({ username: "temp", password: PASSWORD });
-    const cookie = cookieOf(login).split(";")[0] ?? "";
+    const { cookie } = await signIn(app, "temp");
     expect((await request(app).get("/api/auth/me").set("Cookie", cookie)).status).toBe(200);
     const row = await t.db.query<{ id: string }>("SELECT id FROM users WHERE username = 'temp'");
     await setUserDisabled(t.db, row.rows[0]?.id ?? "", true);
@@ -179,8 +185,8 @@ describe("session", () => {
 describe("audit trail", () => {
   it("records logins, failures and logouts without any password", async () => {
     await request(app).post("/api/auth/login").send({ username: "alice", password: "wrong-password-xyz" });
-    const ok = await request(app).post("/api/auth/login").send({ username: "alice", password: PASSWORD });
-    await request(app).post("/api/auth/logout").set("Cookie", cookieOf(ok).split(";")[0] ?? "");
+    const ok = await signIn(app);
+    await request(app).post("/api/auth/logout").set("Cookie", ok.cookie).set("X-CSRF-Token", ok.csrf);
 
     const { rows } = await t.db.query<{ action: string; outcome: string; details: string }>(
       "SELECT action, outcome, details FROM audit_events ORDER BY id",
@@ -190,6 +196,7 @@ describe("audit trail", () => {
     for (const r of rows) {
       expect(r.details).not.toContain(PASSWORD);
       expect(r.details).not.toContain("wrong-password-xyz");
+      expect(r.details).not.toContain(ok.csrf);
     }
     expect(await verifyAuditChain(t.db)).toBeNull();
   });

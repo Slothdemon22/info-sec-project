@@ -4,24 +4,17 @@ import express, { type ErrorRequestHandler, type Express } from "express";
 import helmet from "helmet";
 import { apiError, ERROR_CODES } from "@policytwin/shared";
 import type { Db } from "./db";
-import { createSessionStore, DEFAULT_SESSION_OPTIONS, type Redis } from "./redis";
+import type { Redis } from "./redis";
 import { appendAudit } from "./audit";
-import { buildAuthConfig } from "./auth";
+import { csrfProtection } from "./csrf";
+import { createAuthDeps, type AppOptions } from "./deps";
 import { dummyHash } from "./passwords";
 import { authRouter } from "./routes/auth";
 
-export interface AppOptions {
-  /** Force the Secure cookie flag on or off. Defaults to on in production or COOKIE_SECURE=true. */
-  cookieSecure?: boolean;
-  sessionIdleSeconds?: number;
-  sessionAbsoluteSeconds?: number;
-}
+export type { AppOptions } from "./deps";
 
 export function createApp(db: Db, redis: Redis, options: AppOptions = {}): Express {
-  const idleSeconds = options.sessionIdleSeconds ?? DEFAULT_SESSION_OPTIONS.idleSeconds;
-  const absoluteSeconds = options.sessionAbsoluteSeconds ?? DEFAULT_SESSION_OPTIONS.absoluteSeconds;
-  const sessions = createSessionStore(redis, { idleSeconds, absoluteSeconds });
-  const authConfig = buildAuthConfig({ cookieSecure: options.cookieSecure, idleSeconds, absoluteSeconds });
+  const authDeps = createAuthDeps(db, redis, options);
   void dummyHash(); // warm up so the first unknown-user login is not slower than later ones
 
   const app = express();
@@ -35,6 +28,8 @@ export function createApp(db: Db, redis: Redis, options: AppOptions = {}): Expre
   // Body size cap: oversized input is rejected before processing (T-final).
   app.use(express.json({ limit: "256kb" }));
   app.use(cookieParser());
+  // Global, so every future state-changing route is CSRF-protected by default.
+  app.use(csrfProtection(authDeps));
 
   app.get("/api/health", async (_req, res) => {
     const [database, cache] = await Promise.all([
@@ -49,9 +44,9 @@ export function createApp(db: Db, redis: Redis, options: AppOptions = {}): Expre
     });
   });
 
-  app.use("/api/auth", authRouter({ db, sessions, config: authConfig }));
+  app.use("/api/auth", authRouter(authDeps));
 
-  // TODO(account 1): CSRF, rate limiting, role middleware, model/review/report routes.
+  // TODO(account 1): role middleware, model/review/report routes.
 
   app.use((req, res) => {
     res.status(404).json(apiError("NOT_FOUND", (req as unknown as { id: string }).id));

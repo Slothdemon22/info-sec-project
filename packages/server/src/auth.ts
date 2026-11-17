@@ -1,7 +1,7 @@
 import type { Request, RequestHandler, Response } from "express";
 import { apiError, ERROR_CODES } from "@policytwin/shared";
 import type { Db } from "./db";
-import type { SessionStore } from "./redis";
+import type { Redis, SessionStore } from "./redis";
 import { findUserById, type PublicUser } from "./users";
 
 /** Owner: account 1. Session cookie settings and the authentication middleware. */
@@ -13,10 +13,24 @@ export interface AuthConfig {
   absoluteSeconds: number;
 }
 
+export interface LoginLimits {
+  /** Login attempts allowed per client IP in one window. */
+  ipLimit: number;
+  /** Failed attempts allowed per username in one window before it is locked until the window ends. */
+  userLimit: number;
+  windowSeconds: number;
+}
+
 export interface AuthDeps {
   db: Db;
+  redis: Redis;
   sessions: SessionStore;
   config: AuthConfig;
+  limits: LoginLimits;
+  /** Prefix for rate-limit keys, so test runs never share counters. */
+  keyPrefix: string;
+  /** Extra browser origins (besides the request's own host) allowed to make state-changing calls. */
+  allowedOrigins: string[];
 }
 
 export interface AuthConfigInput {
@@ -72,6 +86,10 @@ export function currentUser(res: Response): PublicUser {
   return res.locals.user as PublicUser;
 }
 
+export function currentCsrfToken(res: Response): string {
+  return res.locals.csrfToken as string;
+}
+
 /** Requires a valid session for an active user; otherwise a generic 401 with no detail. */
 export function requireAuth(deps: AuthDeps): RequestHandler {
   return async (req, res, next) => {
@@ -87,6 +105,7 @@ export function requireAuth(deps: AuthDeps): RequestHandler {
     }
     res.locals.user = user;
     res.locals.sid = sid;
+    res.locals.csrfToken = session.csrfToken;
     next();
   };
 }

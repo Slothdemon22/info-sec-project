@@ -19,6 +19,8 @@ export interface SessionData {
   userId: string;
   /** Milliseconds since epoch; used to enforce the absolute session lifetime. */
   createdAt: number;
+  /** Per-session secret the browser must echo in the X-CSRF-Token header on state-changing requests. */
+  csrfToken: string;
 }
 
 export interface SessionOptions {
@@ -43,7 +45,11 @@ export function createSessionStore(redis: Redis, options: SessionOptions = DEFAU
   return {
     async create(userId: string): Promise<string> {
       const sid = randomBytes(32).toString("base64url");
-      const data: SessionData = { userId, createdAt: Date.now() };
+      const data: SessionData = {
+        userId,
+        createdAt: Date.now(),
+        csrfToken: randomBytes(32).toString("base64url"),
+      };
       await redis.set(SESSION_PREFIX + sid, JSON.stringify(data), { EX: options.idleSeconds });
       return sid;
     },
@@ -79,6 +85,8 @@ export function createSessionStore(redis: Redis, options: SessionOptions = DEFAU
 
 export interface RateLimitResult {
   allowed: boolean;
+  /** Requests made in the current window, including this one. */
+  count: number;
   remaining: number;
   retryAfterSeconds: number;
 }
@@ -96,7 +104,31 @@ export async function rateLimit(
   const ttl = Number(results[2]);
   return {
     allowed: count <= limit,
+    count,
     remaining: Math.max(0, limit - count),
     retryAfterSeconds: count <= limit ? 0 : Math.max(ttl, 1),
   };
+}
+
+/**
+ * Failure counters for lockout. Unlike `rateLimit`, only failed attempts are counted: check with
+ * `failureCount` before trying, call `recordFailure` on a failure and `clearFailures` on success.
+ */
+export async function failureCount(redis: Redis, key: string): Promise<number> {
+  const value = await redis.get(`fail:${key}`);
+  return value ? Number(value) : 0;
+}
+
+export async function recordFailure(redis: Redis, key: string, windowSeconds: number): Promise<number> {
+  const k = `fail:${key}`;
+  const results = await redis.multi().incr(k).expire(k, windowSeconds, "NX").exec();
+  return Number(results[0]);
+}
+
+export async function failureTtl(redis: Redis, key: string): Promise<number> {
+  return Math.max(await redis.ttl(`fail:${key}`), 1);
+}
+
+export async function clearFailures(redis: Redis, key: string): Promise<void> {
+  await redis.del(`fail:${key}`);
 }

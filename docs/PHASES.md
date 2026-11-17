@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 4/15 · A2 0/15 · A3 0/15 · A4 0/15 · Total 4/60
+Progress: A1 5/15 · A2 0/15 · A3 0/15 · A4 0/15 · Total 5/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -21,7 +21,7 @@ Owner paths: `packages/server`, `docker-compose.yml`, `.env.example`
 - [x] 2. `feat(db):` migration system and full schema (users, models, versions, reviews, config)
 - [x] 3. `feat(auth):` user repository, argon2 hashing, password policy
 - [x] 4. `feat(auth):` login/logout with Redis sessions, secure cookie flags, expiry
-- [ ] 5. `feat(security):` CSRF protection, login rate limiting, lockout
+- [x] 5. `feat(security):` CSRF protection, login rate limiting, lockout
 - [ ] 6. `feat(authz):` role middleware from shared permissions, generic denial, `access_denied` audit
 - [ ] 7. `feat(admin):` bootstrap admin seed, user management endpoints
 - [ ] 8. `feat(models):` model CRUD with zod validation and server-generated IDs
@@ -110,3 +110,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 1 | 2 | Migration runner with checksums, 2 migrations (initial schema; reviews and config), 33 tests passing |
 | 2026-11-28 | 1 | 3 | Shared password policy, argon2id hashing, user repository, 51 tests passing |
 | 2026-11-28 | 1 | 4 | Login, logout and me endpoints, Redis sessions (idle and absolute expiry), HttpOnly SameSite=Strict cookie, 69 tests passing |
+| 2026-11-28 | 1 | 5 | CSRF (SameSite, origin check, per-session token), per-IP login limit, per-username lockout, 92 tests passing |
