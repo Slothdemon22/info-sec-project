@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 15/15 · A2 5/15 · A3 0/15 · A4 0/15 · Total 20/60
+Progress: A1 15/15 · A2 6/15 · A3 0/15 · A4 0/15 · Total 21/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -42,7 +42,7 @@ Owner paths: `packages/engine`, `fixtures/`
 - [x] 3. `feat(fixtures):` adverse samples (missing boundary, conflicting controls, malformed, oversized)
 - [x] 4. `feat(stride):` spoofing and tampering rules
 - [x] 5. `feat(stride):` repudiation and denial-of-service rules
-- [ ] 6. `feat(stride):` information disclosure and privilege escalation rules, classification-aware
+- [x] 6. `feat(stride):` information disclosure and privilege escalation rules, classification-aware
 - [ ] 7. `feat(risk):` configurable thresholds with validated config
 - [ ] 8. `feat(risk):` residual risk after mitigations
 - [ ] 9. `feat(controls):` controls catalogue and threat-to-control mappings
@@ -126,3 +126,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 2 | 3 | Five new adverse fixtures (unencrypted PII, no authentication, exposed datastore, weak process, structural errors) plus oversized input, manifest updated, tests assert the specific rule and element for each, 309 tests passing |
 | 2026-11-28 | 2 | 4 | STRIDE rules are now a data-driven table; added S-002, S-003 (unauthenticated sensitive or external flows) and T-002 (datastore integrity), classification-aware impact helper, per-rule tests and fixture checks, 330 tests passing |
 | 2026-11-28 | 2 | 5 | Added R-001 (sensitive process without audit logging), R-002 (external sensitive data with no audit trail), D-001 (externally exposed process without rate limiting), D-002 (datastore hub without availability controls), 349 tests passing |
+| 2026-11-28 | 2 | 6 | Added ID-003, ID-004 (disclosure), E-002, E-003 (privilege); impact is now classification-aware across all 16 rules (public 2 to restricted 5, floor 3 for system attacks); good fixtures still clean, 371 tests passing |

@@ -13,6 +13,15 @@ export function impactFor(c: Classification): Level {
   return c === "restricted" ? 5 : c === "confidential" ? 4 : c === "internal" ? 3 : 2;
 }
 
+/** Like `impactFor`, but never below 3: an attack on the system itself matters even when the data is public. */
+export const atLeastMedium = (c: Classification): Level => (impactFor(c) < 3 ? 3 : impactFor(c));
+
+/** Controls that protect stored data at rest. */
+export const AT_REST_CONTROLS = ["encryption-at-rest", "disk-encryption", "tokenization", "field-encryption"] as const;
+
+/** Controls that limit what a compromised process can do. */
+export const PRIVILEGE_CONTROLS = ["least-privilege", "rbac", "abac", "sandbox"] as const;
+
 /** Controls that protect stored data from being altered. */
 export const INTEGRITY_CONTROLS = ["integrity-checks", "least-privilege", "input-validation", "code-signing", "immutable-storage"] as const;
 
@@ -75,7 +84,7 @@ export const RULES: readonly Rule[] = [
         ? {
             title: `Unencrypted flow ${f.id} crosses a trust boundary`,
             likelihood: 4,
-            impact: isSensitive(f.classification) ? 5 : 3,
+            impact: impactFor(f.classification),
             reason: "Flow crosses a trust boundary without encryption.",
           }
         : null,
@@ -86,7 +95,7 @@ export const RULES: readonly Rule[] = [
     summary: "A flow crosses a trust boundary without transport protection.",
     evaluate: (f, ctx) =>
       ctx.crossesBoundary(f) && !f.encrypted
-        ? { title: `Flow ${f.id} can be modified in transit`, likelihood: 3, impact: 4, reason: "Cross-boundary flow without transport protection." }
+        ? { title: `Flow ${f.id} can be modified in transit`, likelihood: 3, impact: atLeastMedium(f.classification), reason: "Cross-boundary flow without transport protection." }
         : null,
   },
   // ---- Spoofing ----
@@ -95,7 +104,7 @@ export const RULES: readonly Rule[] = [
     summary: "A flow crosses a trust boundary without authenticating the peer.",
     evaluate: (f, ctx) =>
       ctx.crossesBoundary(f) && !f.authenticated
-        ? { title: `Unauthenticated flow ${f.id} crosses a trust boundary`, likelihood: 4, impact: 4, reason: "Cross-boundary flow without peer authentication." }
+        ? { title: `Unauthenticated flow ${f.id} crosses a trust boundary`, likelihood: 4, impact: atLeastMedium(f.classification), reason: "Cross-boundary flow without peer authentication." }
         : null,
   },
   {
@@ -125,7 +134,7 @@ export const RULES: readonly Rule[] = [
     summary: "A datastore holding confidential or restricted data has no controls mapped at all.",
     evaluate: (c) =>
       c.type === "datastore" && isSensitive(c.classification) && c.controls.length === 0
-        ? { title: `Datastore ${c.name} holds ${c.classification} data with no controls`, likelihood: 3, impact: 5, reason: "Sensitive datastore has no mapped controls." }
+        ? { title: `Datastore ${c.name} holds ${c.classification} data with no controls`, likelihood: 3, impact: impactFor(c.classification), reason: "Sensitive datastore has no mapped controls." }
         : null,
   },
   // ---- Elevation of privilege (components) ----
@@ -134,7 +143,7 @@ export const RULES: readonly Rule[] = [
     summary: "A process has no access or hardening controls mapped.",
     evaluate: (c) =>
       c.type === "process" && c.controls.length === 0
-        ? { title: `Process ${c.name} has no mapped controls`, likelihood: 2, impact: 4, reason: "Process has no access or hardening controls mapped." }
+        ? { title: `Process ${c.name} has no mapped controls`, likelihood: 2, impact: atLeastMedium(c.classification), reason: "Process has no access or hardening controls mapped." }
         : null,
   },
   // ---- Tampering (components) ----
@@ -208,6 +217,62 @@ export const RULES: readonly Rule[] = [
             likelihood: 2,
             impact: impactFor(c.classification),
             reason: `${writers} components depend on it and it has none of: ${AVAILABILITY_CONTROLS.join(", ")}.`,
+          }
+        : null;
+    },
+  },
+  // ---- Information disclosure, classification-aware ----
+  {
+    id: "STRIDE-ID-003", category: "InformationDisclosure", scope: "flow",
+    summary: "A flow carrying confidential or restricted data is unencrypted, even inside one boundary.",
+    evaluate: (f, ctx) =>
+      !ctx.crossesBoundary(f) && !f.encrypted && isSensitive(f.classification)
+        ? {
+            title: `Unencrypted ${f.classification} flow ${f.id}`,
+            likelihood: 3,
+            impact: impactFor(f.classification),
+            reason: "Sensitive data travels unencrypted, so anyone on the same network segment can read it.",
+          }
+        : null,
+  },
+  {
+    id: "STRIDE-ID-004", category: "InformationDisclosure", scope: "component",
+    summary: "A datastore with confidential or restricted data has controls, but none that protect it at rest.",
+    evaluate: (c, ctx) =>
+      c.type === "datastore" && isSensitive(c.classification) && c.controls.length > 0 && !ctx.hasAnyControl(c, AT_REST_CONTROLS)
+        ? {
+            title: `Datastore ${c.name} does not protect ${c.classification} data at rest`,
+            likelihood: 3,
+            impact: impactFor(c.classification),
+            reason: `None of its controls is one of: ${AT_REST_CONTROLS.join(", ")}.`,
+          }
+        : null,
+  },
+  // ---- Elevation of privilege ----
+  {
+    id: "STRIDE-E-002", category: "ElevatedPrivilege", scope: "component",
+    summary: "A process handling confidential or restricted data has no control limiting its privileges.",
+    evaluate: (c, ctx) =>
+      c.type === "process" && isSensitive(c.classification) && !ctx.hasAnyControl(c, PRIVILEGE_CONTROLS)
+        ? {
+            title: `Process ${c.name} handles ${c.classification} data without privilege limits`,
+            likelihood: 2,
+            impact: impactFor(c.classification),
+            reason: `A compromise would expose everything it can reach; it has none of: ${PRIVILEGE_CONTROLS.join(", ")}.`,
+          }
+        : null,
+  },
+  {
+    id: "STRIDE-E-003", category: "ElevatedPrivilege", scope: "flow",
+    summary: "An external party reaches a datastore directly, with no process in between to enforce access rules.",
+    evaluate: (f, ctx) => {
+      const target = ctx.component(f.to);
+      return fromExternal(f, ctx) && target?.type === "datastore"
+        ? {
+            title: `External party reaches datastore ${target.name} directly`,
+            likelihood: 3,
+            impact: impactFor(target.classification),
+            reason: "Flow goes from an external party straight into a datastore, bypassing any process that could enforce authorization.",
           }
         : null;
     },
