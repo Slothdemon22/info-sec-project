@@ -15,10 +15,11 @@ vi.mock("../src/components/DiagramCanvas", async (importOriginal) => {
   const original = await importOriginal<typeof import("../src/components/DiagramCanvas")>();
   return {
     ...original,
-    DiagramCanvas: ({ model, onSelect }: { model: { components: Array<{ id: string; name: string }>; boundaries: Array<{ id: string; name: string }> }; onSelect: (s: { kind: "component" | "boundary"; id: string } | null) => void }) => (
+    DiagramCanvas: ({ model, onSelect }: { model: { components: Array<{ id: string; name: string }>; boundaries: Array<{ id: string; name: string }>; flows: Array<{ id: string }> }; onSelect: (s: { kind: "component" | "boundary" | "flow"; id: string } | null) => void }) => (
       <div>
         {model.components.map((c) => <button key={c.id} onClick={() => onSelect({ kind: "component", id: c.id })}>pick {c.name}</button>)}
         {model.boundaries.map((b) => <button key={b.id} onClick={() => onSelect({ kind: "boundary", id: b.id })}>pick boundary {b.name}</button>)}
+        {model.flows.map((f) => <button key={f.id} onClick={() => onSelect({ kind: "flow", id: f.id })}>pick flow {f.id}</button>)}
         <button onClick={() => onSelect(null)}>pick nothing</button>
       </div>
     ),
@@ -107,6 +108,63 @@ describe("adding", () => {
   });
 });
 
+describe("data flows", () => {
+  const pick = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+  it("adds a flow between two components and selects it", async () => {
+    setup();
+    await waitFor(() => expect(toolbar("Add data flow").disabled).toBe(false));
+    fireEvent.click(toolbar("Add data flow"));
+    pick("From", "db"); pick("To", "user");
+    fireEvent.change(screen.getByLabelText("Protocol"), { target: { value: "tls" } });
+    fireEvent.click(screen.getByLabelText("Encrypted in transit"));
+    fireEvent.click(screen.getByRole("button", { name: "Add flow" }));
+    await waitFor(() => expect(draft()).toBe("3c 3b 3f dirty"));
+    expect(screen.getByText(/Id:/).textContent).toContain("db-to-user");
+  });
+
+  it("marks the fields that are wrong and adds nothing", async () => {
+    setup();
+    await waitFor(() => expect(toolbar("Add data flow").disabled).toBe(false));
+    fireEvent.click(toolbar("Add data flow"));
+    fireEvent.click(screen.getByRole("button", { name: "Add flow" }));
+    expect(await screen.findByText("Choose where the data comes from.")).toBeTruthy();
+    expect(screen.getByText("Choose where the data goes.")).toBeTruthy();
+    pick("From", "db"); pick("To", "db");
+    fireEvent.click(screen.getByRole("button", { name: "Add flow" }));
+    expect(await screen.findByText("The two ends must be different.")).toBeTruthy();
+    expect(draft()).toBe("3c 3b 2f clean");
+  });
+
+  it("edits the selected flow", async () => {
+    setup();
+    fireEvent.click(await screen.findByRole("button", { name: "pick flow f1" }));
+    fireEvent.click(screen.getByLabelText("Encrypted in transit"));
+    await waitFor(() => expect(draft()).toContain("dirty"));
+    expect((screen.getByLabelText("Encrypted in transit") as HTMLInputElement).checked).toBe(false);
+    fireEvent.change(field(/^protocol/i), { target: { value: "mqtt" } });
+    fireEvent.blur(field(/^protocol/i));
+    await waitFor(() => expect(field(/^protocol/i).value).toBe("mqtt"));
+  });
+
+  it("will not point a flow at the same component on both ends", async () => {
+    setup();
+    fireEvent.click(await screen.findByRole("button", { name: "pick flow f1" }));
+    const from = (screen.getByLabelText("From") as HTMLSelectElement).value;
+    pick("To", from);
+    expect((await screen.findByRole("alert")).textContent).toBe("A flow needs two different ends.");
+  });
+
+  it("deletes the selected flow after confirming", async () => {
+    setup();
+    fireEvent.click(await screen.findByRole("button", { name: "pick flow f1" }));
+    fireEvent.click(toolbar("Delete selected"));
+    expect(screen.getByText(/Delete the data flow from/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(draft()).toBe("3c 3b 1f dirty"));
+  });
+});
+
 describe("changing the selection", () => {
   async function select(name: string) {
     await waitFor(() => expect(screen.getByRole("button", { name: `pick ${name}` })).toBeTruthy());
@@ -147,7 +205,7 @@ describe("changing the selection", () => {
 
   it("says what to do when nothing is selected", async () => {
     setup();
-    expect(await screen.findByText("Select a component or a trust boundary.")).toBeTruthy();
+    expect(await screen.findByText("Select a component, a data flow or a trust boundary.")).toBeTruthy();
   });
 });
 
@@ -186,7 +244,7 @@ describe("who may edit", () => {
   it("disables every editing control and says why for a viewer", async () => {
     setup({ role: "viewer", owner: "viewer-user" });
     expect((await screen.findByRole("status")).textContent).toContain("Your role can look at models but not change them.");
-    for (const name of ["Add component", "Add trust boundary", "Delete selected"]) expect(toolbar(name).disabled).toBe(true);
+    for (const name of ["Add component", "Add trust boundary", "Add data flow", "Delete selected"]) expect(toolbar(name).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "pick Web server" }));
     expect(field(/^name/i).disabled).toBe(true);
     expect((screen.getByLabelText("Type") as HTMLSelectElement).disabled).toBe(true);

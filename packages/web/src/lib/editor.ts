@@ -1,4 +1,4 @@
-import type { ArchitectureModel, Component, TrustBoundary } from "@policytwin/shared";
+import type { ArchitectureModel, Component, DataFlow, TrustBoundary } from "@policytwin/shared";
 
 /**
  * Owner: account 3. Editing a model, as pure functions: each one takes a model and returns a new
@@ -139,4 +139,87 @@ export function editability(user: { username: string; role: string } | null, has
     return { canEdit: false, reason: model.latestStatus === "submitted" ? "This version is waiting for review and cannot be changed." : "This version has been reviewed. Create a new version to make changes." };
   }
   return { canEdit: true, reason: "" };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Data flows
+// ---------------------------------------------------------------------------------------------
+
+export const PROTOCOL_MAX = 32;
+
+export interface NewFlow {
+  from: string;
+  to: string;
+  label?: string;
+  protocol?: string;
+  encrypted?: boolean;
+  authenticated?: boolean;
+  classification?: DataFlow["classification"];
+}
+
+export type FlowPatch = Partial<Pick<DataFlow, "from" | "to" | "label" | "protocol" | "encrypted" | "authenticated" | "classification">>;
+
+function cleanProtocol(value: string | undefined): string {
+  const trimmed = (value ?? "").trim();
+  if (trimmed.length > PROTOCOL_MAX) throw new EditorError("INVALID", `Use at most ${PROTOCOL_MAX} characters for the protocol.`);
+  return trimmed === "" ? "unspecified" : trimmed;
+}
+
+function cleanLabel(value: string | undefined): string | undefined {
+  const trimmed = (value ?? "").trim();
+  if (trimmed.length > NAME_MAX) throw new EditorError("INVALID", `Use at most ${NAME_MAX} characters for the label.`);
+  return trimmed === "" ? undefined : trimmed;
+}
+
+function checkEnds(model: ArchitectureModel, from: string, to: string): void {
+  if (!model.components.some((c) => c.id === from) || !model.components.some((c) => c.id === to)) {
+    throw new EditorError("NOT_FOUND", "Choose a component for both ends of the flow.");
+  }
+  if (from === to) throw new EditorError("INVALID", "A flow needs two different ends.");
+}
+
+export function addFlow(model: ArchitectureModel, input: NewFlow): { model: ArchitectureModel; id: string } {
+  if (model.flows.length >= LIMITS.flows) throw new EditorError("LIMIT", `A model can have at most ${LIMITS.flows} data flows.`);
+  checkEnds(model, input.from, input.to);
+  const protocol = cleanProtocol(input.protocol);
+  const label = cleanLabel(input.label);
+  const id = slugId(`${input.from}-to-${input.to}`, ids(model.flows), "flow");
+  const flow: DataFlow = {
+    id, from: input.from, to: input.to, label, protocol,
+    encrypted: input.encrypted ?? false, authenticated: input.authenticated ?? false,
+    classification: input.classification ?? "internal",
+  };
+  return { model: { ...model, flows: [...model.flows, flow] }, id };
+}
+
+export function updateFlow(model: ArchitectureModel, id: string, patch: FlowPatch): ArchitectureModel {
+  const current = model.flows.find((f) => f.id === id);
+  if (!current) throw new EditorError("NOT_FOUND", "That data flow no longer exists.");
+  const next: DataFlow = { ...current };
+  if (patch.from !== undefined) next.from = patch.from;
+  if (patch.to !== undefined) next.to = patch.to;
+  if (patch.from !== undefined || patch.to !== undefined) checkEnds(model, next.from, next.to);
+  if (patch.protocol !== undefined) next.protocol = cleanProtocol(patch.protocol);
+  if (patch.label !== undefined) next.label = cleanLabel(patch.label);
+  if (patch.encrypted !== undefined) next.encrypted = patch.encrypted;
+  if (patch.authenticated !== undefined) next.authenticated = patch.authenticated;
+  if (patch.classification !== undefined) next.classification = patch.classification;
+  return { ...model, flows: model.flows.map((f) => (f.id === id ? next : f)) };
+}
+
+export function removeFlow(model: ArchitectureModel, id: string): ArchitectureModel {
+  if (!model.flows.some((f) => f.id === id)) throw new EditorError("NOT_FOUND", "That data flow no longer exists.");
+  return { ...model, flows: model.flows.filter((f) => f.id !== id) };
+}
+
+/** Per-field messages for a flow form, so the dialog can mark the field that is wrong. */
+export function flowFieldErrors(model: ArchitectureModel, f: { from: string; to: string; label?: string; protocol?: string }): Record<string, string> {
+  const errors: Record<string, string> = {};
+  const known = (id: string) => model.components.some((c) => c.id === id);
+  if (!known(f.from)) errors.from = "Choose where the data comes from.";
+  if (!known(f.to)) errors.to = "Choose where the data goes.";
+  if (known(f.from) && known(f.to) && f.from === f.to) errors.to = "The two ends must be different.";
+  if ((f.protocol ?? "").trim().length > PROTOCOL_MAX) errors.protocol = `Use at most ${PROTOCOL_MAX} characters.`;
+  if ((f.label ?? "").trim().length > NAME_MAX) errors.label = `Use at most ${NAME_MAX} characters.`;
+  return errors;
 }

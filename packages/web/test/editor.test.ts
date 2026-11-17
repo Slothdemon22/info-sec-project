@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ArchitectureModelSchema, type ArchitectureModel } from "@policytwin/shared";
 import {
-  EditorError, LIMITS, addBoundary, addComponent, cleanName, componentsIn, editability, flowsOf, removeBoundary, removeComponent,
-  renameBoundary, slugId, updateComponent,
+  EditorError, LIMITS, addBoundary, addComponent, addFlow, cleanName, componentsIn, editability, flowFieldErrors, flowsOf, removeBoundary,
+  removeComponent, removeFlow, renameBoundary, slugId, updateComponent, updateFlow,
 } from "../src/lib/editor";
 import good from "../../../fixtures/good-architecture.json";
 
@@ -118,6 +118,50 @@ describe("trust boundaries", () => {
     expect(code(() => removeBoundary(base(), "ghost"))).toBe("NOT_FOUND");
     const full = { ...empty(), boundaries: Array.from({ length: LIMITS.boundaries }, (_, i) => ({ id: `b${i}`, name: "b" })) };
     expect(code(() => addBoundary(full, "extra"))).toBe("LIMIT");
+  });
+});
+
+describe("data flows", () => {
+  it("adds a flow with defaults, keeping the model valid", () => {
+    const { model, id } = addFlow(base(), { from: "db", to: "user" });
+    expect(id).toBe("db-to-user");
+    expect(model.flows.at(-1)).toMatchObject({ from: "db", to: "user", protocol: "unspecified", encrypted: false, authenticated: false, classification: "internal" });
+    expect(ArchitectureModelSchema.safeParse(model).success).toBe(true);
+  });
+
+  it("gives a repeated flow a new id", () => {
+    const a = addFlow(base(), { from: "db", to: "user" });
+    expect(addFlow(a.model, { from: "db", to: "user" }).id).toBe("db-to-user-2");
+  });
+
+  it("refuses unknown ends, a flow to itself, long text and going over the limit", () => {
+    expect(code(() => addFlow(base(), { from: "ghost", to: "db" }))).toBe("NOT_FOUND");
+    expect(code(() => addFlow(base(), { from: "db", to: "db" }))).toBe("INVALID");
+    expect(code(() => addFlow(base(), { from: "db", to: "user", protocol: "p".repeat(33) }))).toBe("INVALID");
+    expect(code(() => addFlow(base(), { from: "db", to: "user", label: "l".repeat(121) }))).toBe("INVALID");
+    const full = { ...base(), flows: Array.from({ length: LIMITS.flows }, (_, i) => ({ id: `x${i}`, from: "db", to: "user", protocol: "p", encrypted: true, authenticated: true, classification: "internal" as const })) };
+    expect(code(() => addFlow(full, { from: "db", to: "user" }))).toBe("LIMIT");
+  });
+
+  it("updates only the fields given and checks both ends", () => {
+    const m = updateFlow(base(), "f1", { encrypted: false, protocol: " http ", label: "  " });
+    expect(m.flows.find((f) => f.id === "f1")).toMatchObject({ encrypted: false, protocol: "http", label: undefined });
+    expect(code(() => updateFlow(base(), "f1", { to: "ghost" }))).toBe("NOT_FOUND");
+    const from = base().flows[0]!.from;
+    expect(code(() => updateFlow(base(), "f1", { to: from }))).toBe("INVALID");
+    expect(code(() => updateFlow(base(), "ghost", { encrypted: true }))).toBe("NOT_FOUND");
+  });
+
+  it("removes a flow", () => {
+    expect(removeFlow(base(), "f1").flows.map((f) => f.id)).toEqual(["f2"]);
+    expect(code(() => removeFlow(base(), "ghost"))).toBe("NOT_FOUND");
+  });
+
+  it("describes what is wrong with a form, field by field", () => {
+    expect(flowFieldErrors(base(), { from: "", to: "" })).toEqual({ from: "Choose where the data comes from.", to: "Choose where the data goes." });
+    expect(flowFieldErrors(base(), { from: "db", to: "db" }).to).toBe("The two ends must be different.");
+    expect(flowFieldErrors(base(), { from: "db", to: "user", protocol: "p".repeat(40) }).protocol).toMatch(/at most 32/);
+    expect(flowFieldErrors(base(), { from: "db", to: "user", protocol: "tls" })).toEqual({});
   });
 });
 
