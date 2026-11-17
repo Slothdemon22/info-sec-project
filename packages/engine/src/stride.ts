@@ -16,10 +16,24 @@ export function impactFor(c: Classification): Level {
 /** Controls that protect stored data from being altered. */
 export const INTEGRITY_CONTROLS = ["integrity-checks", "least-privilege", "input-validation", "code-signing", "immutable-storage"] as const;
 
+/** Controls that leave a trail of who did what. */
+export const AUDIT_CONTROLS = ["audit-logging", "logging", "siem"] as const;
+
+/** Controls that keep a flood of requests from taking a service down. */
+export const DOS_CONTROLS = ["rate-limiting", "waf", "ddos-protection", "load-balancer", "api-gateway"] as const;
+
+/** Controls that keep stored data available when a node fails. */
+export const AVAILABILITY_CONTROLS = ["backup", "replication", "high-availability"] as const;
+
+/** A datastore that this many components write to or read from is a hub worth protecting. */
+export const HUB_THRESHOLD = 3;
+
 /** Everything a rule may look at. Built once per analysis. */
 export interface RuleContext {
   model: ArchitectureModel;
   component(id: string): Component | undefined;
+  /** Flows that end at the component. */
+  inbound(id: string): DataFlow[];
   /** True when both ends are in different boundaries, or either end's boundary is unknown (then trust is unproven). */
   crossesBoundary(flow: DataFlow): boolean;
   hasAnyControl(component: Component, controls: readonly string[]): boolean;
@@ -137,13 +151,77 @@ export const RULES: readonly Rule[] = [
           }
         : null,
   },
+  // ---- Repudiation ----
+  {
+    id: "STRIDE-R-001", category: "Repudiation", scope: "component",
+    summary: "A process handling confidential or restricted data has no audit logging.",
+    evaluate: (c, ctx) =>
+      c.type === "process" && isSensitive(c.classification) && !ctx.hasAnyControl(c, AUDIT_CONTROLS)
+        ? {
+            title: `Process ${c.name} handles ${c.classification} data without audit logging`,
+            likelihood: 3,
+            impact: impactFor(c.classification),
+            reason: `Sensitive process has none of: ${AUDIT_CONTROLS.join(", ")}, so its actions could later be denied.`,
+          }
+        : null,
+  },
+  {
+    id: "STRIDE-R-002", category: "Repudiation", scope: "flow",
+    summary: "An external party sends confidential or restricted data to a component that keeps no audit trail.",
+    evaluate: (f, ctx) => {
+      const target = ctx.component(f.to);
+      return fromExternal(f, ctx) && isSensitive(f.classification) && target && target.type !== "external" && !ctx.hasAnyControl(target, AUDIT_CONTROLS)
+        ? {
+            title: `Actions behind flow ${f.id} cannot be traced`,
+            likelihood: 3,
+            impact: impactFor(f.classification),
+            reason: `An external party sends ${f.classification} data to "${target.name}", which has none of: ${AUDIT_CONTROLS.join(", ")}.`,
+          }
+        : null;
+    },
+  },
+  // ---- Denial of service ----
+  {
+    id: "STRIDE-D-001", category: "DenialOfService", scope: "component",
+    summary: "A process that receives traffic from an external party across a boundary has no rate limiting, firewall or gateway.",
+    evaluate: (c, ctx) => {
+      if (c.type !== "process" || ctx.hasAnyControl(c, DOS_CONTROLS)) return null;
+      const exposed = ctx.inbound(c.id).some((f) => fromExternal(f, ctx) && ctx.crossesBoundary(f));
+      return exposed
+        ? {
+            title: `Process ${c.name} is exposed to external traffic without rate limiting`,
+            likelihood: 3,
+            impact: impactFor(c.classification),
+            reason: `It receives traffic from an external party across a trust boundary and has none of: ${DOS_CONTROLS.join(", ")}.`,
+          }
+        : null;
+    },
+  },
+  {
+    id: "STRIDE-D-002", category: "DenialOfService", scope: "component",
+    summary: `A datastore used by ${HUB_THRESHOLD} or more components has no backup, replication or high availability.`,
+    evaluate: (c, ctx) => {
+      const writers = new Set(ctx.inbound(c.id).map((f) => f.from)).size;
+      return c.type === "datastore" && writers >= HUB_THRESHOLD && !ctx.hasAnyControl(c, AVAILABILITY_CONTROLS)
+        ? {
+            title: `Datastore ${c.name} is a single point of failure`,
+            likelihood: 2,
+            impact: impactFor(c.classification),
+            reason: `${writers} components depend on it and it has none of: ${AVAILABILITY_CONTROLS.join(", ")}.`,
+          }
+        : null;
+    },
+  },
 ];
 
 function makeContext(model: ArchitectureModel): RuleContext {
   const byId = new Map(model.components.map((c) => [c.id, c]));
+  const inboundById = new Map<string, DataFlow[]>();
+  for (const f of model.flows) inboundById.set(f.to, [...(inboundById.get(f.to) ?? []), f]);
   return {
     model,
     component: (id) => byId.get(id),
+    inbound: (id) => inboundById.get(id) ?? [],
     crossesBoundary(flow) {
       const a = byId.get(flow.from)?.boundaryId;
       const b = byId.get(flow.to)?.boundaryId;
