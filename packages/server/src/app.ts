@@ -46,7 +46,8 @@ export function createApp(db: Db, redis: Redis, options: AppOptions = {}): Expre
 
   app.use("/api/auth", authRouter(authDeps));
 
-  // TODO(account 1): role middleware, model/review/report routes.
+  // TODO(account 1): user admin, model, review and report routes. Protect each one with
+  // `...requirePermission(authDeps, "<permission>")` from ./auth.
 
   app.use((req, res) => {
     res.status(404).json(apiError("NOT_FOUND", (req as unknown as { id: string }).id));

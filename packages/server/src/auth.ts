@@ -1,5 +1,6 @@
 import type { Request, RequestHandler, Response } from "express";
-import { apiError, ERROR_CODES } from "@policytwin/shared";
+import { apiError, can, ERROR_CODES, type Permission } from "@policytwin/shared";
+import { appendAudit } from "./audit";
 import type { Db } from "./db";
 import type { Redis, SessionStore } from "./redis";
 import { findUserById, type PublicUser } from "./users";
@@ -108,4 +109,37 @@ export function requireAuth(deps: AuthDeps): RequestHandler {
     res.locals.csrfToken = session.csrfToken;
     next();
   };
+}
+
+/** Full request path without the query string (query values could carry sensitive data). */
+export function pathOf(req: Request): string {
+  return req.baseUrl + req.path;
+}
+
+/**
+ * Requires a signed-in user whose role holds `permission` (see PERMISSIONS in the shared package).
+ * The role is read from the database on every request, so changes apply immediately. Use it as
+ * `router.get("/x", ...requirePermission(deps, "model:read"), handler)`.
+ *
+ *  - Not signed in: generic 401, not logged (it would only add noise).
+ *  - Signed in without the permission: generic 403 that never names the permission or the role,
+ *    and an `access_denied` audit event naming the user, the route and the permission.
+ */
+export function requirePermission(deps: AuthDeps, permission: Permission): RequestHandler[] {
+  const authorize: RequestHandler = async (req, res, next) => {
+    const user = currentUser(res);
+    if (can(user.role, permission)) {
+      next();
+      return;
+    }
+    await appendAudit(deps.db, {
+      actorId: user.id,
+      action: "access_denied",
+      target: `${req.method} ${pathOf(req)}`,
+      outcome: "denied",
+      details: { permission, role: user.role, requestId: requestIdOf(req) ?? null },
+    });
+    res.status(ERROR_CODES.FORBIDDEN.status).json(apiError("FORBIDDEN", requestIdOf(req)));
+  };
+  return [requireAuth(deps), authorize];
 }

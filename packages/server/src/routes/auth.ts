@@ -1,6 +1,6 @@
 import { Router, type Response } from "express";
 import { z } from "zod";
-import { apiError, ERROR_CODES } from "@policytwin/shared";
+import { apiError, can, ERROR_CODES, PERMISSIONS, type Permission } from "@policytwin/shared";
 import { appendAudit } from "../audit";
 import {
   clearSessionCookie, currentCsrfToken, currentUser, readSessionId, requestIdOf, requireAuth,
@@ -125,6 +125,13 @@ export function authRouter(deps: AuthDeps): Router {
   router.get("/me", requireAuth(deps), (_req, res) => {
     const user = currentUser(res);
     res.json({ username: user.username, role: user.role, csrfToken: currentCsrfToken(res) });
+  });
+
+  // What the signed-in user may do, so the UI can hide controls. The server still enforces every call.
+  router.get("/permissions", requireAuth(deps), (_req, res) => {
+    const { role } = currentUser(res);
+    const permissions = (Object.keys(PERMISSIONS) as Permission[]).filter((p) => can(role, p));
+    res.json({ role, permissions });
   });
 
   return router;
