@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 15/15 · A2 15/15 · A3 15/15 · A4 5/15 · Total 50/60
+Progress: A1 15/15 · A2 15/15 · A3 15/15 · A4 6/15 · Total 51/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -82,7 +82,7 @@ Owner paths: `tests/`, `.github/`, `docs/`
 - [x] 3. `test(infra):` shared helpers, factories, user and role seed script
 - [x] 4. `test(authz):` T4 role permission matrix across every endpoint
 - [x] 5. `test(auth):` sessions, cookie flags, expiry, lockout, rate limits
-- [ ] 6. `test(security):` SQL injection, XSS and CSRF probe suites
+- [x] 6. `test(security):` SQL injection, XSS and CSRF probe suites
 - [ ] 7. `test:` T1–T3 (sample architectures, missing boundary, conflicting controls) with recorded evidence
 - [ ] 8. `test:` T5–T6 (version comparison, report completeness)
 - [ ] 9. `test:` T-final (malformed and oversized input, unauthorized request, repeat submission, restart recovery)
@@ -156,3 +156,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 4 | 3 | harness, factories, role seed script |
 | 2026-11-28 | 4 | 4 | T4 matrix over every endpoint and role, coverage check, evidence records |
 | 2026-11-28 | 4 | 5 | cookie flags, fixation, expiry, lockout, rate limits |
+| 2026-11-28 | 4 | 6 | SQLi, XSS, CSRF probe suites |
