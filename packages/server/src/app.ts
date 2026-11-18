@@ -10,6 +10,7 @@ import { csrfProtection } from "./csrf";
 import { createAuthDeps, type AppOptions } from "./deps";
 import { dummyHash } from "./passwords";
 import { authRouter } from "./routes/auth";
+import { modelsRouter } from "./routes/models";
 import { usersRouter } from "./routes/users";
 
 export type { AppOptions } from "./deps";
@@ -47,6 +48,7 @@ export function createApp(db: Db, redis: Redis, options: AppOptions = {}): Expre
 
   app.use("/api/auth", authRouter(authDeps));
   app.use("/api/users", usersRouter(authDeps));
+  app.use("/api/models", modelsRouter(authDeps));
 
   // TODO(account 1): user admin, model, review and report routes. Protect each one with
   // `...requirePermission(authDeps, "<permission>")` from ./auth.

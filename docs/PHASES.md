@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 7/15 · A2 0/15 · A3 0/15 · A4 0/15 · Total 7/60
+Progress: A1 8/15 · A2 0/15 · A3 0/15 · A4 0/15 · Total 8/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -24,7 +24,7 @@ Owner paths: `packages/server`, `docker-compose.yml`, `.env.example`
 - [x] 5. `feat(security):` CSRF protection, login rate limiting, lockout
 - [x] 6. `feat(authz):` role middleware from shared permissions, generic denial, `access_denied` audit
 - [x] 7. `feat(admin):` bootstrap admin seed, user management endpoints
-- [ ] 8. `feat(models):` model CRUD with zod validation and server-generated IDs
+- [x] 8. `feat(models):` model CRUD with zod validation and server-generated IDs
 - [ ] 9. `feat(import):` import endpoint validating file type, size and structure
 - [ ] 10. `feat(analysis):` analysis endpoint calling the engine, storing rule versions and thresholds
 - [ ] 11. `feat(versions):` versioned snapshots, history and comparison endpoints
@@ -113,3 +113,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 1 | 5 | CSRF (SameSite, origin check, per-session token), per-IP login limit, per-username lockout, 92 tests passing |
 | 2026-11-28 | 1 | 6 | requirePermission middleware (role read from DB each request), generic 403, access_denied audit, permissions endpoint, 105 tests passing |
 | 2026-11-28 | 1 | 7 | Bootstrap admin from env, admin-only user create/list/update/password reset, self password change, per-user session revocation, last-admin race guard, 126 tests passing |
+| 2026-11-28 | 1 | 8 | Model create/list/read/rename/edit-draft/delete, ownership rule (owner or admin), server ids, size and duplicate-id checks, audited, 143 tests passing |

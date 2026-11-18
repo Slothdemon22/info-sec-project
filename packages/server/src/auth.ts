@@ -116,6 +116,23 @@ export function pathOf(req: Request): string {
   return req.baseUrl + req.path;
 }
 
+/** Sends the generic 403 and records an `access_denied` audit event (no protected data in it). */
+export async function denyAccess(
+  deps: AuthDeps,
+  req: Request,
+  res: Response,
+  details: Record<string, string | number | boolean | null>,
+): Promise<void> {
+  await appendAudit(deps.db, {
+    actorId: currentUser(res).id,
+    action: "access_denied",
+    target: `${req.method} ${pathOf(req)}`,
+    outcome: "denied",
+    details: { ...details, requestId: requestIdOf(req) ?? null },
+  });
+  res.status(ERROR_CODES.FORBIDDEN.status).json(apiError("FORBIDDEN", requestIdOf(req)));
+}
+
 /**
  * Requires a signed-in user whose role holds `permission` (see PERMISSIONS in the shared package).
  * The role is read from the database on every request, so changes apply immediately. Use it as
