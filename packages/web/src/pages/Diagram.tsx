@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Badge, Button, Group, Modal, NativeSelect, Paper, SimpleGrid, Stack, Switch, Text, TextInput, Title } from "@mantine/core";
 import { useComputedColorScheme } from "@mantine/core";
 import type { Component, DataFlow } from "@policytwin/shared";
@@ -133,7 +133,7 @@ function CommitField({ label, value, disabled, onCommit }: { label: string; valu
 }
 
 export function Diagram() {
-  const { draft, editable, edit } = useEditor();
+  const { draft, editable, edit, dirty, undo, redo, canUndo, canRedo, save, saving, saveError, discard, recovered, restoreRecovered, dismissRecovered } = useEditor();
   const dark = useComputedColorScheme("light") === "dark";
   const [selected, setSelected] = useState<Selection | null>(null);
   const [adding, setAdding] = useState<"component" | "boundary" | "flow" | null>(null);
@@ -155,6 +155,21 @@ export function Diagram() {
     setProblem(refused);
     return refused;
   };
+
+  // Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z or Ctrl+Y, and Ctrl/Cmd+S. Text fields keep their own undo.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || !editable.canEdit) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+      const key = e.key.toLowerCase();
+      if (key === "s") { e.preventDefault(); if (dirty) void save(); }
+      else if (!typing && key === "z") { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+      else if (!typing && key === "y") { e.preventDefault(); redo(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editable.canEdit, dirty, save, undo, redo]);
 
   const component = selected?.kind === "component" ? draft.components.find((c) => c.id === selected.id) : undefined;
   const boundary = selected?.kind === "boundary" ? draft.boundaries.find((b) => b.id === selected.id) : undefined;
@@ -196,6 +211,15 @@ export function Diagram() {
   return (
     <Stack>
       {!canEdit && <Alert color="gray" role="status">{editable.reason} You can still look around.</Alert>}
+      {recovered && canEdit && (
+        <Alert color="yellow" role="status" title="Unsaved work found">
+          <Group justify="space-between" wrap="wrap">
+            <Text size="sm">This browser has changes from an earlier visit that were never saved.</Text>
+            <Group gap="xs"><Button size="xs" onClick={restoreRecovered}>Restore them</Button><Button size="xs" variant="default" onClick={dismissRecovered}>Throw them away</Button></Group>
+          </Group>
+        </Alert>
+      )}
+      {saveError && <Alert color="red" role="alert" title="Could not save">{saveError}</Alert>}
       {problem && <Alert color="red" role="alert" withCloseButton onClose={() => setProblem(null)}>{problem}</Alert>}
 
       <Group justify="space-between" wrap="wrap">
@@ -204,6 +228,13 @@ export function Diagram() {
           <Button size="xs" variant="default" disabled={!canEdit} onClick={() => setAdding("boundary")}>Add trust boundary</Button>
           <Button size="xs" variant="default" disabled={!canEdit || draft.components.length < 2} onClick={() => setAdding("flow")} title={draft.components.length < 2 ? "Add at least two components first" : undefined}>Add data flow</Button>
           <Button size="xs" variant="subtle" color="red" disabled={!canEdit || !selected} onClick={() => setDeleting(true)}>Delete selected</Button>
+        </Group>
+        <Group gap="xs">
+          <Button size="xs" variant="default" disabled={!canEdit || !canUndo} onClick={undo} title="Undo (Ctrl+Z)">Undo</Button>
+          <Button size="xs" variant="default" disabled={!canEdit || !canRedo} onClick={redo} title="Redo (Ctrl+Shift+Z)">Redo</Button>
+          <Button size="xs" variant="default" disabled={!canEdit || !dirty || saving} onClick={discard}>Discard changes</Button>
+          <Button size="xs" disabled={!canEdit || !dirty} loading={saving} onClick={() => void save()} title="Save (Ctrl+S)">Save</Button>
+          <Text size="xs" c="dimmed" aria-live="polite">{dirty ? "Unsaved changes" : "All changes saved"}</Text>
         </Group>
         <Group gap="xs">
           <Badge variant="dot" color="green">Encrypted flow</Badge>

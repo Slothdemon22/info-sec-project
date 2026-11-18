@@ -165,6 +165,44 @@ describe("data flows", () => {
   });
 });
 
+describe("undo, redo and saving", () => {
+  it("undoes and redoes from the toolbar and says whether there is unsaved work", async () => {
+    setup();
+    await waitFor(() => expect(toolbar("Add trust boundary").disabled).toBe(false));
+    expect(screen.getByText("All changes saved")).toBeTruthy();
+    expect(toolbar("Undo").disabled).toBe(true);
+    expect(toolbar("Save").disabled).toBe(true);
+    fireEvent.click(toolbar("Add trust boundary"));
+    fireEvent.change(field(/^name/i), { target: { value: "Partner" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(draft()).toBe("3c 4b 2f dirty"));
+    expect(screen.getByText("Unsaved changes")).toBeTruthy();
+    expect(toolbar("Save").disabled).toBe(false);
+    fireEvent.click(toolbar("Undo"));
+    await waitFor(() => expect(draft()).toBe("3c 3b 2f clean"));
+    expect(toolbar("Redo").disabled).toBe(false);
+    fireEvent.click(toolbar("Redo"));
+    await waitFor(() => expect(draft()).toBe("3c 4b 2f dirty"));
+    fireEvent.click(toolbar("Discard changes"));
+    await waitFor(() => expect(draft()).toBe("3c 3b 2f clean"));
+  });
+
+  it("undoes with Ctrl+Z", async () => {
+    setup();
+    fireEvent.click(await screen.findByRole("button", { name: "pick Web server" }));
+    fireEvent.change(screen.getByLabelText("Data it handles"), { target: { value: "restricted" } });
+    await waitFor(() => expect(draft()).toContain("dirty"));
+    fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+    await waitFor(() => expect(draft()).toContain("clean"));
+  });
+
+  it("keeps the undo, redo and save buttons off for a viewer", async () => {
+    setup({ role: "viewer", owner: "viewer-user" });
+    await screen.findByRole("status");
+    for (const name of ["Undo", "Redo", "Save", "Discard changes"]) expect(toolbar(name).disabled).toBe(true);
+  });
+});
+
 describe("changing the selection", () => {
   async function select(name: string) {
     await waitFor(() => expect(screen.getByRole("button", { name: `pick ${name}` })).toBeTruthy());

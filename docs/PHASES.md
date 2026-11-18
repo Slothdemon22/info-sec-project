@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 15/15 · A2 15/15 · A3 6/15 · A4 0/15 · Total 36/60
+Progress: A1 15/15 · A2 15/15 · A3 7/15 · A4 0/15 · Total 37/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -63,7 +63,7 @@ Owner paths: `packages/web`
 - [x] 4. `feat(web):` model list, create and delete with confirmation
 - [x] 5. `feat(diagram):` add and remove components and trust boundaries
 - [x] 6. `feat(diagram):` draw flows, validated properties form
-- [ ] 7. `feat(diagram):` save and load via API, undo/redo, draft autosave
+- [x] 7. `feat(diagram):` save and load via API, undo/redo, draft autosave
 - [ ] 8. `feat(catalogue):` asset and data-flow tables with filters and inline edit
 - [ ] 9. `feat(threats):` API-backed threats, filters, evidence drawer
 - [ ] 10. `feat(risk):` interactive matrix (click a cell to filter), legend, residual risk
@@ -142,3 +142,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 3 | 4 | Model list from the API (paging, loading, empty and error states), create from empty or sample, import a JSON file with client-side checks and server warnings, delete only after typing the model's name, owner or admin rule, per-model page with overview and rename, 690 tests passing |
 | 2026-11-28 | 3 | 5 | Diagram editor: pure edit functions (add, update, move, remove components and trust boundaries with safe generated ids and limits), shared editor draft, Cytoscape canvas that updates in place, toolbar, properties panel, delete confirmation, read-only mode with the reason, fixed a tab crash, 770 tests passing |
 | 2026-11-28 | 3 | 6 | flow add/edit/delete, validated forms |
+| 2026-11-28 | 3 | 7 | save via API, undo/redo, local draft backup |
