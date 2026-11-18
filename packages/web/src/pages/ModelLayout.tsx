@@ -11,6 +11,7 @@ import { ModelContext } from "./modelContext";
 export const MODEL_TABS: ReadonlyArray<{ value: string; path: string; label: string }> = [
   { value: "overview", path: "", label: "Overview" },
   { value: "diagram", path: "diagram", label: "Diagram" },
+  { value: "catalogue", path: "catalogue", label: "Catalogue" },
 ];
 
 export function ModelLayout() {

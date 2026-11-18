@@ -4,6 +4,7 @@ import { Loader } from "@mantine/core";
 import { RequireAuth, RequirePermission } from "./components/guards";
 import { Shell } from "./components/Shell";
 import { Admin } from "./pages/Admin";
+import { Catalogue } from "./pages/Catalogue";
 import { Login } from "./pages/Login";
 import { ModelLayout } from "./pages/ModelLayout";
 import { ModelOverview } from "./pages/ModelOverview";
@@ -18,6 +19,7 @@ function AppRoutes() {
       <Route path="/models/:modelId" element={<ModelLayout />}>
         <Route index element={<ModelOverview />} />
         <Route path="diagram" element={<Suspense fallback={<Loader />}><Diagram /></Suspense>} />
+        <Route path="catalogue" element={<Catalogue />} />
         <Route path="*" element={<Navigate to=".." relative="path" replace />} />
       </Route>
       {/* The permission check here is a convenience: the server enforces it on every request. */}
