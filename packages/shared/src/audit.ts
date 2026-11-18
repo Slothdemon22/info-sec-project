@@ -8,6 +8,10 @@ export const AUDIT_ACTIONS = [
   "export",
   "access_denied",
   "admin_action",
+  "user_change",
+  "password_change",
+  "model_change",
+  "analysis_run",
   "failure",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

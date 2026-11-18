@@ -36,6 +36,7 @@ export const DEFAULT_SESSION_OPTIONS: SessionOptions = {
 };
 
 const SESSION_PREFIX = "sess:";
+const USER_SESSIONS_PREFIX = "usess:";
 const SID_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 export type SessionStore = ReturnType<typeof createSessionStore>;
@@ -51,7 +52,20 @@ export function createSessionStore(redis: Redis, options: SessionOptions = DEFAU
         csrfToken: randomBytes(32).toString("base64url"),
       };
       await redis.set(SESSION_PREFIX + sid, JSON.stringify(data), { EX: options.idleSeconds });
+      // Index sessions per user so they can all be ended at once (disable, password change).
+      const index = USER_SESSIONS_PREFIX + userId;
+      await redis.multi().sAdd(index, sid).expire(index, options.absoluteSeconds).exec();
       return sid;
+    },
+
+    /** Ends every session of a user. Returns how many were removed. */
+    async destroyAllForUser(userId: string): Promise<number> {
+      const index = USER_SESSIONS_PREFIX + userId;
+      const sids = (await redis.sMembers(index)).filter((s) => SID_PATTERN.test(s));
+      const keys = sids.map((s) => SESSION_PREFIX + s);
+      if (keys.length > 0) await redis.del(keys);
+      await redis.del(index);
+      return keys.length;
     },
 
     /** Returns the session if it is valid, extending the idle window. Expired ones are removed. */

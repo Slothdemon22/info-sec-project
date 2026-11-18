@@ -104,6 +104,11 @@ export async function listUsers(db: Db): Promise<PublicUser[]> {
   return rows.map(toPublic);
 }
 
+export async function countUsers(db: Db): Promise<number> {
+  const { rows } = await db.query<{ n: number }>("SELECT count(*)::int AS n FROM users");
+  return rows[0]?.n ?? 0;
+}
+
 export async function setUserDisabled(db: Db, id: string, disabled: boolean): Promise<boolean> {
   const res = await db.query("UPDATE users SET disabled = $2, updated_at = now() WHERE id = $1", [id, disabled]);
   return (res.rowCount ?? 0) > 0;

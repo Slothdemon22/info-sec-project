@@ -1,6 +1,6 @@
 import { Router, type Response } from "express";
 import { z } from "zod";
-import { apiError, can, ERROR_CODES, PERMISSIONS, type Permission } from "@policytwin/shared";
+import { apiError, can, checkPassword, ERROR_CODES, PERMISSIONS, type Permission } from "@policytwin/shared";
 import { appendAudit } from "../audit";
 import {
   clearSessionCookie, currentCsrfToken, currentUser, readSessionId, requestIdOf, requireAuth,
@@ -13,6 +13,11 @@ import { findUserForLogin, updatePasswordHash } from "../users";
 const LoginSchema = z.object({
   username: z.string().min(1).max(64),
   password: z.string().min(1).max(128),
+});
+
+const PasswordChangeSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: z.string().min(1).max(128),
 });
 
 function tooManyRequests(res: Response, requestId: string | undefined, retryAfterSeconds: number): void {
@@ -125,6 +130,43 @@ export function authRouter(deps: AuthDeps): Router {
   router.get("/me", requireAuth(deps), (_req, res) => {
     const user = currentUser(res);
     res.json({ username: user.username, role: user.role, csrfToken: currentCsrfToken(res) });
+  });
+
+  // Change your own password. All sessions end afterwards, including this one.
+  router.post("/password", requireAuth(deps), async (req, res) => {
+    const requestId = requestIdOf(req);
+    const body = PasswordChangeSchema.safeParse(req.body);
+    if (!body.success) {
+      res.status(ERROR_CODES.VALIDATION_FAILED.status).json(apiError("VALIDATION_FAILED", requestId));
+      return;
+    }
+    const user = currentUser(res);
+    // Guessing the current password through a stolen session is limited like a login.
+    const key = `${keyPrefix}pw:${user.id}`;
+    if ((await failureCount(redis, key)) >= limits.userLimit) {
+      tooManyRequests(res, requestId, await failureTtl(redis, key));
+      return;
+    }
+    const full = await findUserForLogin(db, user.username);
+    if (!full || !(await verifyPassword(full.passwordHash, body.data.currentPassword))) {
+      await recordFailure(redis, key, limits.windowSeconds);
+      res.status(ERROR_CODES.FORBIDDEN.status).json(apiError("FORBIDDEN", requestId));
+      return;
+    }
+    const issues = checkPassword(body.data.newPassword, { username: user.username });
+    if (issues.length > 0) {
+      res.status(ERROR_CODES.VALIDATION_FAILED.status).json(apiError("VALIDATION_FAILED", requestId, issues.map((i) => `newPassword: ${i}`)));
+      return;
+    }
+    await clearFailures(redis, key);
+    await updatePasswordHash(db, user.id, await hashPassword(body.data.newPassword));
+    await sessions.destroyAllForUser(user.id);
+    clearSessionCookie(res, config);
+    await appendAudit(db, {
+      actorId: user.id, action: "password_change", target: `user:${user.id}`, outcome: "success",
+      details: { by: "self", requestId: requestId ?? null },
+    });
+    res.json({ status: "ok" });
   });
 
   // What the signed-in user may do, so the UI can hide controls. The server still enforces every call.
