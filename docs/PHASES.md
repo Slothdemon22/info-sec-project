@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 15/15 · A2 15/15 · A3 15/15 · A4 7/15 · Total 52/60
+Progress: A1 15/15 · A2 15/15 · A3 15/15 · A4 8/15 · Total 53/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -84,7 +84,7 @@ Owner paths: `tests/`, `.github/`, `docs/`
 - [x] 5. `test(auth):` sessions, cookie flags, expiry, lockout, rate limits
 - [x] 6. `test(security):` SQL injection, XSS and CSRF probe suites
 - [x] 7. `test:` T1–T3 (sample architectures, missing boundary, conflicting controls) with recorded evidence
-- [ ] 8. `test:` T5–T6 (version comparison, report completeness)
+- [x] 8. `test:` T5–T6 (version comparison, report completeness)
 - [ ] 9. `test:` T-final (malformed and oversized input, unauthorized request, repeat submission, restart recovery)
 - [ ] 10. `test(e2e):` browser smoke flow from login to export
 - [ ] 11. `chore(scan):` dependency audit, secret and static-analysis scanning
@@ -158,3 +158,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 4 | 5 | cookie flags, fixation, expiry, lockout, rate limits |
 | 2026-11-28 | 4 | 6 | SQLi, XSS, CSRF probe suites |
 | 2026-11-28 | 4 | 7 | T1 samples, T2 missing boundary, T3 conflicting controls with evidence |
+| 2026-11-28 | 4 | 8 | T5 version compare, T6 report completeness, hash and privacy |
