@@ -11,7 +11,7 @@ import { ErrorState } from "../components/ErrorState";
 import { EmptyState, SeverityBadge, StatCard } from "../components/ui";
 import { formatWhen, plural } from "../lib/format";
 import { NO_THREAT_FILTER, categoryLabel, filterThreats, threatRows, type ThreatFilter, type ThreatRow } from "../lib/threats";
-import { useAsync } from "../lib/useAsync";
+import { useAnalysedBody, useLatestAnalysis } from "../lib/useAnalysis";
 import { SEVERITY_LABEL } from "../theme";
 import { useEditor } from "./editorContext";
 import { useModelPage } from "./modelContext";
@@ -20,11 +20,9 @@ const SEVERITIES: Severity[] = ["critical", "high", "medium", "low"];
 
 function EvidenceDrawer({ row, run, onClose }: { row: ThreatRow | null; run: AnalysisRun; onClose: () => void }) {
   const { model } = useModelPage();
-  const { api } = useApi();
   // The explanation must use the version that was analysed, which may not be the latest one.
-  const sameVersion = run.version === model.latestVersion;
-  const other = useAsync(() => (sameVersion ? Promise.resolve(null) : api.versions.get(model.id, run.version)), [model.id, run.version, sameVersion]);
-  const body = sameVersion ? model.body : other.data?.body;
+  const other = useAnalysedBody(model, run);
+  const body = other.data;
 
   const explanation: Explanation | undefined = useMemo(
     () => (row && body ? explainThreats(body, [row.threat], run.thresholds)[0] : undefined),
@@ -94,11 +92,7 @@ export function Threats() {
   const [running, setRunning] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
 
-  const state = useAsync(async () => {
-    const { analyses } = await api.analysis.list(model.id, { version: model.latestVersion, limit: 1 });
-    const latest = analyses[0];
-    return latest ? api.analysis.get(latest.id) : null;
-  }, [model.id, model.latestVersion]);
+  const state = useLatestAnalysis(model);
 
   const rows = useMemo(() => (state.data ? threatRows(state.data) : []), [state.data]);
   const shown = useMemo(() => filterThreats(rows, filter), [rows, filter]);
