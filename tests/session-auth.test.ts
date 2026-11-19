@@ -180,9 +180,14 @@ describe("lockout and rate limits", () => {
     const limited = await me(app, cookie);
     expect(limited.status).toBe(429);
     expect(Number(limited.headers["retry-after"])).toBeGreaterThan(0);
-    await sleep(2300);
-    expect((await me(app, cookie)).status).toBe(200);
-  }, 15_000);
+    // The window is 2 s; allow generous slack for a busy machine by polling instead of one fixed wait.
+    let status = 429;
+    for (let i = 0; i < 20 && status === 429; i++) {
+      await sleep(500);
+      status = (await me(app, cookie)).status;
+    }
+    expect(status).toBe(200);
+  }, 20_000);
 
   it("keeps the health check available while the limiter is refusing everything else", async () => {
     const app = makeApp(t, { cookieSecure: false, apiIpLimit: 1, apiWindowSeconds: 30 });

@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 15/15 · A2 15/15 · A3 15/15 · A4 8/15 · Total 53/60
+Progress: A1 15/15 · A2 15/15 · A3 15/15 · A4 9/15 · Total 54/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -85,7 +85,7 @@ Owner paths: `tests/`, `.github/`, `docs/`
 - [x] 6. `test(security):` SQL injection, XSS and CSRF probe suites
 - [x] 7. `test:` T1–T3 (sample architectures, missing boundary, conflicting controls) with recorded evidence
 - [x] 8. `test:` T5–T6 (version comparison, report completeness)
-- [ ] 9. `test:` T-final (malformed and oversized input, unauthorized request, repeat submission, restart recovery)
+- [x] 9. `test:` T-final (malformed and oversized input, unauthorized request, repeat submission, restart recovery)
 - [ ] 10. `test(e2e):` browser smoke flow from login to export
 - [ ] 11. `chore(scan):` dependency audit, secret and static-analysis scanning
 - [ ] 12. `docs(security):` data-flow diagram with trust boundaries, 8+ threats mapped to mitigations
@@ -159,3 +159,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 4 | 6 | SQLi, XSS, CSRF probe suites |
 | 2026-11-28 | 4 | 7 | T1 samples, T2 missing boundary, T3 conflicting controls with evidence |
 | 2026-11-28 | 4 | 8 | T5 version compare, T6 report completeness, hash and privacy |
+| 2026-11-28 | 4 | 9 | T-final malformed, oversized, unauthorized, repeat and restart; found NUL fault fixed by account 1 |
