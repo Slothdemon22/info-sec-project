@@ -1,4 +1,4 @@
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import type { z } from "zod";
 import { apiError, ERROR_CODES, type ErrorCode } from "@policytwin/shared";
 import { requestIdOf } from "./auth";
@@ -32,4 +32,33 @@ export function parseOr400<S extends z.ZodType>(
   if (result.success) return result.data;
   fail(req, res, "VALIDATION_FAILED", zodDetails(result.error));
   return null;
+}
+
+/** True when any string, or any key, in the value contains a NUL character. PostgreSQL cannot store one. */
+export function containsNul(value: unknown): boolean {
+  const stack: unknown[] = [value];
+  let seen = 0;
+  while (stack.length > 0 && seen++ < 100_000) {
+    const v = stack.pop();
+    if (typeof v === "string") {
+      if (v.includes("\u0000")) return true;
+    } else if (Array.isArray(v)) {
+      stack.push(...v);
+    } else if (v !== null && typeof v === "object") {
+      for (const [k, inner] of Object.entries(v)) {
+        if (k.includes("\u0000")) return true;
+        stack.push(inner);
+      }
+    }
+  }
+  return false;
+}
+
+/** Refuses a body or query string with a NUL character, which would otherwise end in a database fault. */
+export function rejectNul(req: Request, res: Response, next: NextFunction): void {
+  if (containsNul(req.body) || containsNul(req.query)) {
+    fail(req, res, "VALIDATION_FAILED", ["The request contains a character that is not allowed."]);
+    return;
+  }
+  next();
 }

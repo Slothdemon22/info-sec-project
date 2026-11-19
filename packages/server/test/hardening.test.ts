@@ -77,6 +77,21 @@ describe("error responses", () => {
   });
 });
 
+describe("NUL characters", () => {
+  it("are refused in a body, in a key and in a query string instead of reaching the database", async () => {
+    const before = logged.length;
+    for (const res of [
+      await ann.post("/api/models", { name: "bad\u0000name" }),
+      await ann.post("/api/models", { name: "ok", body: { name: "x", components: [{ id: "a", name: "n\u0000", type: "process" }], boundaries: [], flows: [] } }),
+      await ann.post("/api/models", { "k\u0000": 1 }),
+      await admin.get("/api/audit?actor=%00"),
+    ]) {
+      expectStableError(res, "VALIDATION_FAILED");
+    }
+    expect(logged.length).toBe(before); // a client mistake, not a server fault
+  });
+});
+
 describe("internal faults", () => {
   it("return a generic 500, log details only on the server, and are audited", async () => {
     const broken = await makeTestDb();

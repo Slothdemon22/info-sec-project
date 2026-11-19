@@ -17,6 +17,7 @@ import { auditRouter } from "./routes/audit";
 import { authRouter } from "./routes/auth";
 import { configRouter } from "./routes/config";
 import { modelsRouter } from "./routes/models";
+import { rejectNul } from "./http";
 import { reportsRouter } from "./routes/reports";
 import { reviewsRouter } from "./routes/reviews";
 import { usersRouter } from "./routes/users";
@@ -68,6 +69,7 @@ export function createApp(db: Db, redis: Redis, options: AppOptions = {}): Expre
   app.use(apiRateLimit(authDeps));
   // Body size cap: oversized input is rejected before processing (T-final).
   app.use(express.json({ limit: "256kb" }));
+  app.use(rejectNul);
   app.use(cookieParser());
   // Global, so every future state-changing route is CSRF-protected by default.
   app.use(csrfProtection(authDeps));
