@@ -37,11 +37,16 @@ export interface RiskScore {
   thresholds: RiskThresholds;
 }
 
-export const RiskThresholdsSchema = z.object({
-  medium: z.number().int().min(1).default(6),
-  high: z.number().int().min(1).default(12),
-  critical: z.number().int().min(1).default(20),
-});
+/** Scores run from 1 to 25 (likelihood x impact), and each level must be above the one before. */
+export const RiskThresholdsSchema = z
+  .strictObject({
+    medium: z.number().int().min(1).max(25),
+    high: z.number().int().min(1).max(25),
+    critical: z.number().int().min(1).max(25),
+  })
+  .refine((t) => t.medium < t.high && t.high < t.critical, {
+    message: "thresholds must increase: medium < high < critical",
+  });
 export type RiskThresholds = z.infer<typeof RiskThresholdsSchema>;
 
 export interface ValidationIssue {
