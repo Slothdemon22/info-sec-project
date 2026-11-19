@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 15/15 · A2 15/15 · A3 8/15 · A4 0/15 · Total 38/60
+Progress: A1 15/15 · A2 15/15 · A3 9/15 · A4 0/15 · Total 39/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -65,7 +65,7 @@ Owner paths: `packages/web`
 - [x] 6. `feat(diagram):` draw flows, validated properties form
 - [x] 7. `feat(diagram):` save and load via API, undo/redo, draft autosave
 - [x] 8. `feat(catalogue):` asset and data-flow tables with filters and inline edit
-- [ ] 9. `feat(threats):` API-backed threats, filters, evidence drawer
+- [x] 9. `feat(threats):` API-backed threats, filters, evidence drawer
 - [ ] 10. `feat(risk):` interactive matrix (click a cell to filter), legend, residual risk
 - [ ] 11. `feat(controls):` mapping UI with conflict warnings
 - [ ] 12. `feat(review):` workflow UI with role-based actions and confirmations
@@ -144,3 +144,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 3 | 6 | flow add/edit/delete, validated forms |
 | 2026-11-28 | 3 | 7 | save via API, undo/redo, local draft backup |
 | 2026-11-28 | 3 | 8 | asset and flow tables, filters, inline edit |
+| 2026-11-28 | 3 | 9 | API-backed threats, filters, evidence drawer |

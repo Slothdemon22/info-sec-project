@@ -9,6 +9,7 @@ import { Login } from "./pages/Login";
 import { ModelLayout } from "./pages/ModelLayout";
 import { ModelOverview } from "./pages/ModelOverview";
 import { Models } from "./pages/Models";
+import { Threats } from "./pages/Threats";
 // Cytoscape is large, so the diagram page loads on demand.
 const Diagram = lazy(() => import("./pages/Diagram").then((m) => ({ default: m.Diagram })));
 
@@ -20,6 +21,7 @@ function AppRoutes() {
         <Route index element={<ModelOverview />} />
         <Route path="diagram" element={<Suspense fallback={<Loader />}><Diagram /></Suspense>} />
         <Route path="catalogue" element={<Catalogue />} />
+        <Route path="threats" element={<Threats />} />
         <Route path="*" element={<Navigate to=".." relative="path" replace />} />
       </Route>
       {/* The permission check here is a convenience: the server enforces it on every request. */}
