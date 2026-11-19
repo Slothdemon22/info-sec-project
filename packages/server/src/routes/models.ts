@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
+import { validateModel } from "@policytwin/engine";
 import { ArchitectureModelSchema, type ArchitectureModel } from "@policytwin/shared";
 import { appendAudit } from "../audit";
 import { currentUser, denyAccess, requestIdOf, requirePermission, type AuthDeps } from "../auth";
@@ -13,6 +14,33 @@ const NameSchema = z.string().trim().min(1).max(120);
 const CreateSchema = z.object({ name: NameSchema, body: ArchitectureModelSchema.optional() });
 const RenameSchema = z.object({ name: NameSchema });
 const BodySchema = z.object({ body: ArchitectureModelSchema });
+const ImportQuerySchema = z.object({
+  name: NameSchema.optional(),
+  // The original file name, if the client sends it. Only a plain .json name is accepted.
+  filename: z.string().regex(/^[\w .()-]{1,100}\.json$/i, "must be a plain .json file name").optional(),
+});
+
+const HOSTILE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const MAX_DEPTH = 8;
+
+/** Rejects keys used for prototype pollution and absurdly deep nesting. Returns a reason or null. */
+export function findHostileContent(value: unknown, depth = 0): string | null {
+  if (depth > MAX_DEPTH) return "body: nested too deeply";
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = findHostileContent(item, depth + 1);
+      if (found) return found;
+    }
+  } else if (value !== null && typeof value === "object") {
+    for (const [key, child] of Object.entries(value)) {
+      if (HOSTILE_KEYS.has(key)) return `body: forbidden key "${key}"`;
+      const found = findHostileContent(child, depth + 1);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
 const ListSchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).max(100_000).default(0),
@@ -72,6 +100,31 @@ export function modelsRouter(deps: AuthDeps): Router {
     const model = await createModel(db, currentUser(res).id, input.name, body);
     await audit(req, res, "create", model.id, { version: 1 });
     res.status(201).json(model);
+  });
+
+  // Import: the uploaded file's JSON arrives as the request body. Nothing is written to disk and
+  // nothing is executed; the content is only parsed and checked against the model schema.
+  router.post("/import", ...write, async (req, res) => {
+    if (!req.is("application/json")) return fail(req, res, "UNSUPPORTED_MEDIA");
+
+    const query = parseOr400(ImportQuerySchema, req.query, req, res);
+    if (!query) return;
+    const hostile = findHostileContent(req.body);
+    if (hostile) return fail(req, res, "VALIDATION_FAILED", [hostile]);
+    const parsed = parseOr400(ArchitectureModelSchema, req.body, req, res);
+    if (!parsed || !checkIds(req, res, parsed)) return;
+
+    const name = query.name ?? parsed.name;
+    const model = await createModel(db, currentUser(res).id, name, parsed);
+    // Structural gaps (for example a missing trust boundary) are reported, not rejected: a draft
+    // may legitimately be incomplete, and the analysis will explain what is missing.
+    const warnings = validateModel(parsed);
+    await audit(req, res, "import", model.id, {
+      components: parsed.components.length,
+      flows: parsed.flows.length,
+      warnings: warnings.length,
+    });
+    res.status(201).json({ model, warnings });
   });
 
   router.get("/:id", ...read, async (req, res) => {
