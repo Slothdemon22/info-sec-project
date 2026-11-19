@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 15/15 · A2 8/15 · A3 0/15 · A4 0/15 · Total 23/60
+Progress: A1 15/15 · A2 9/15 · A3 0/15 · A4 0/15 · Total 24/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -45,7 +45,7 @@ Owner paths: `packages/engine`, `fixtures/`
 - [x] 6. `feat(stride):` information disclosure and privilege escalation rules, classification-aware
 - [x] 7. `feat(risk):` configurable thresholds with validated config
 - [x] 8. `feat(risk):` residual risk after mitigations
-- [ ] 9. `feat(controls):` controls catalogue and threat-to-control mappings
+- [x] 9. `feat(controls):` controls catalogue and threat-to-control mappings
 - [ ] 10. `feat(controls):` config-driven conflict rules
 - [ ] 11. `feat(explain):` reason strings, evidence chain, recommended actions
 - [ ] 12. `feat(diff):` property-level version comparison with risk delta
@@ -129,3 +129,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 2 | 6 | Added ID-003, ID-004 (disclosure), E-002, E-003 (privilege); impact is now classification-aware across all 16 rules (public 2 to restricted 5, floor 3 for system attacks); good fixtures still clean, 371 tests passing |
 | 2026-11-28 | 2 | 7 | Strict threshold parsing (keys, whole numbers 1 to 25, medium<high<critical, no echoed values), safe fallback, severity matrix and bands, scoring refuses invalid thresholds, exhaustive monotonicity test, 388 tests passing |
 | 2026-11-28 | 2 | 8 | Residual risk: controls lower likelihood by category (combined multiplicatively, capped at 80 percent, floor of 1), impact unchanged, both ends of a flow counted, severity under thresholds, summary with reduction percent, 406 tests passing |
+| 2026-11-28 | 2 | 9 | Catalogue of 27 controls with descriptions, per-category effect and framework references; residual risk now reads from it; rule to control mapping and mapControls (present vs recommended); test proves adding a recommended control removes control-based threats, 424 tests passing |

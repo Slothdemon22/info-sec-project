@@ -1,4 +1,5 @@
-import type { ArchitectureModel, RiskThresholds, Severity, StrideCategory, Threat } from "@policytwin/shared";
+import type { ArchitectureModel, RiskThresholds, Severity, Threat } from "@policytwin/shared";
+import { CONTROL_EFFECT } from "./catalogue";
 import { DEFAULT_THRESHOLDS, severityFor } from "./risk";
 
 /**
@@ -7,37 +8,6 @@ import { DEFAULT_THRESHOLDS, severityFor } from "./risk";
  * of the kinds of threat it addresses; it never changes the impact, because a successful attack is
  * just as damaging whatever was in the way.
  */
-
-/** How much each control lowers the likelihood of each STRIDE category, from 0 (nothing) to 1 (everything). */
-export const CONTROL_EFFECT: Readonly<Record<string, Partial<Record<StrideCategory, number>>>> = {
-  tls: { InformationDisclosure: 0.3, Tampering: 0.3 },
-  mtls: { Spoofing: 0.5, InformationDisclosure: 0.3, Tampering: 0.3 },
-  mfa: { Spoofing: 0.5, ElevatedPrivilege: 0.2 },
-  rbac: { Spoofing: 0.2, ElevatedPrivilege: 0.4 },
-  abac: { ElevatedPrivilege: 0.4 },
-  "api-gateway": { Spoofing: 0.2, DenialOfService: 0.3 },
-  "least-privilege": { InformationDisclosure: 0.2, Tampering: 0.3, ElevatedPrivilege: 0.5 },
-  sandbox: { ElevatedPrivilege: 0.5 },
-  "secure-boot": { Tampering: 0.2, ElevatedPrivilege: 0.2 },
-  "encryption-at-rest": { InformationDisclosure: 0.5 },
-  "disk-encryption": { InformationDisclosure: 0.4 },
-  "field-encryption": { InformationDisclosure: 0.5 },
-  tokenization: { InformationDisclosure: 0.5 },
-  "integrity-checks": { Tampering: 0.5 },
-  "code-signing": { Tampering: 0.4 },
-  "immutable-storage": { Tampering: 0.5 },
-  "input-validation": { Tampering: 0.3, ElevatedPrivilege: 0.2 },
-  waf: { Tampering: 0.2, DenialOfService: 0.4 },
-  "rate-limiting": { DenialOfService: 0.5 },
-  "ddos-protection": { DenialOfService: 0.6 },
-  "load-balancer": { DenialOfService: 0.4 },
-  backup: { DenialOfService: 0.3 },
-  replication: { DenialOfService: 0.4 },
-  "high-availability": { DenialOfService: 0.5 },
-  "audit-logging": { Repudiation: 0.6 },
-  logging: { Repudiation: 0.4 },
-  siem: { Repudiation: 0.5 },
-};
 
 /** No combination of controls removes more than this share of the likelihood. Nothing is ever risk-free. */
 export const MAX_REDUCTION = 0.8;
