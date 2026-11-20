@@ -3,7 +3,8 @@ import { z } from "zod";
 import { validateModel } from "@policytwin/engine";
 import { ArchitectureModelSchema, type ArchitectureModel } from "@policytwin/shared";
 import { appendAudit } from "../audit";
-import { currentUser, denyAccess, requestIdOf, requirePermission, type AuthDeps } from "../auth";
+import { mayModify as allowModify } from "../access";
+import { currentUser, requestIdOf, requirePermission, type AuthDeps } from "../auth";
 import { fail, isId, parseOr400 } from "../http";
 import {
   createModel, deleteModel, duplicateIds, emptyModel, getModel, getModelSummary, listModels, renameModel,
@@ -71,13 +72,7 @@ export function modelsRouter(deps: AuthDeps): Router {
     return model;
   }
 
-  /** Only the owner or an administrator may change or delete a model. */
-  async function mayModify(req: Request, res: Response, model: ModelSummary): Promise<boolean> {
-    const user = currentUser(res);
-    if (user.role === "admin" || user.id === model.ownerId) return true;
-    await denyAccess(deps, req, res, { reason: "not_owner" });
-    return false;
-  }
+  const mayModify = (req: Request, res: Response, model: ModelSummary) => allowModify(deps, req, res, model.ownerId);
 
   function checkIds(req: Request, res: Response, body: ArchitectureModel): boolean {
     const problems = duplicateIds(body);

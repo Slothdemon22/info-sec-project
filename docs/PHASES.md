@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 10/15 · A2 0/15 · A3 0/15 · A4 0/15 · Total 10/60
+Progress: A1 11/15 · A2 0/15 · A3 0/15 · A4 0/15 · Total 11/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -27,7 +27,7 @@ Owner paths: `packages/server`, `docker-compose.yml`, `.env.example`
 - [x] 8. `feat(models):` model CRUD with zod validation and server-generated IDs
 - [x] 9. `feat(import):` import endpoint validating file type, size and structure
 - [x] 10. `feat(analysis):` analysis endpoint calling the engine, storing rule versions and thresholds
-- [ ] 11. `feat(versions):` versioned snapshots, history and comparison endpoints
+- [x] 11. `feat(versions):` versioned snapshots, history and comparison endpoints
 - [ ] 12. `feat(review):` review state machine (submit, approve, reject) with confirmation
 - [ ] 13. `feat(config):` admin threshold and rule config endpoints, each change audited
 - [ ] 14. `feat(report):` sanitized report export, audit-log read and chain-verify endpoints
@@ -116,3 +116,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 1 | 8 | Model create/list/read/rename/edit-draft/delete, ownership rule (owner or admin), server ids, size and duplicate-id checks, audited, 143 tests passing |
 | 2026-11-28 | 1 | 9 | Import endpoint: JSON only (415), size cap (413), plain .json names, schema and duplicate-id checks, prototype-pollution and depth guard, warnings from engine, nothing written to disk, 158 tests passing |
 | 2026-11-28 | 1 | 10 | Analysis runs via engine, stored with ruleset version, thresholds, disabled rules, input hash and timing; list, detail and reproduce endpoints; thresholds and rules from config, 174 tests passing |
+| 2026-11-28 | 1 | 11 | Version list, read, create (only after review, race-safe), compare with structure diff and risk delta computed on the fly, owner or admin rule, audited, 191 tests passing |
