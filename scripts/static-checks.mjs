@@ -109,6 +109,7 @@ function lineNumbers(text, re) {
 /** Runs every rule over one file's text. Lines carrying "static-check: allow" are skipped. */
 export function checkText(file, text) {
   const out = [];
+  if (file === "scripts/static-checks.mjs") return out; // this file spells out the patterns it looks for
   const marked = new Set(text.split("\n").flatMap((l, i) => (l.includes("static-check: allow") ? [i + 1] : [])));
   for (const rule of RULES) {
     if (!rule.files.test(file)) continue;
