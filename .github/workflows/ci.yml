@@ -119,9 +119,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Reports known problems in dependencies. It does not block the build yet: a fix may not exist.
-      - run: npm run audit:deps
-        continue-on-error: true
+      # High and critical advisories fail the build unless .audit-allow.json records why (with an end date).
+      - run: npm run audit:policy
+      # Project-specific static checks and a fast scan of every tracked file for credentials.
+      - run: npm run static:checks
+      - run: npm run scan:repo
       - name: Secret scan
         uses: gitleaks/gitleaks-action@v2
         env:

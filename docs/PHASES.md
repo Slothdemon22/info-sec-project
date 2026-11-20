@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 15/15 · A2 15/15 · A3 15/15 · A4 10/15 · Total 55/60
+Progress: A1 15/15 · A2 15/15 · A3 15/15 · A4 11/15 · Total 56/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -87,7 +87,7 @@ Owner paths: `tests/`, `.github/`, `docs/`
 - [x] 8. `test:` T5–T6 (version comparison, report completeness)
 - [x] 9. `test:` T-final (malformed and oversized input, unauthorized request, repeat submission, restart recovery)
 - [x] 10. `test(e2e):` browser smoke flow from login to export
-- [ ] 11. `chore(scan):` dependency audit, secret and static-analysis scanning
+- [x] 11. `chore(scan):` dependency audit, secret and static-analysis scanning
 - [ ] 12. `docs(security):` data-flow diagram with trust boundaries, 8+ threats mapped to mitigations
 - [ ] 13. `feat(pkg):` one-command start, seed data, optional app Dockerfile, recovery guide
 - [ ] 14. `docs(evidence):` evidence collector, results table, coverage, false positives/negatives and latency
@@ -161,3 +161,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 4 | 8 | T5 version compare, T6 report completeness, hash and privacy |
 | 2026-11-28 | 4 | 9 | T-final malformed, oversized, unauthorized, repeat and restart; found NUL fault fixed by account 1 |
 | 2026-11-28 | 4 | 10 | Playwright-core e2e from login to export, CI job |
+| 2026-11-28 | 4 | 11 | audit policy with expiring exceptions, static checks, repo secret scan, CodeQL, Dependabot |

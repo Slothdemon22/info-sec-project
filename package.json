@@ -24,7 +24,11 @@
     "scan:secrets": "node scripts/scan-secrets.mjs",
     "format:check": "prettier --check .",
     "seed:users": "tsx scripts/seed-users.ts",
-    "test:e2e": "vitest run --config vitest.e2e.config.ts"
+    "test:e2e": "vitest run --config vitest.e2e.config.ts",
+    "audit:policy": "node scripts/audit-deps.mjs",
+    "scan:repo": "node scripts/scan-secrets.mjs --tracked",
+    "static:checks": "node scripts/static-checks.mjs",
+    "security:scan": "npm run scan:repo && npm run static:checks && npm run audit:policy"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",
