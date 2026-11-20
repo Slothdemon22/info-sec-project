@@ -9,7 +9,9 @@ import { Controls } from "./pages/Controls";
 import { Login } from "./pages/Login";
 import { ModelLayout } from "./pages/ModelLayout";
 import { ModelOverview } from "./pages/ModelOverview";
+import { ModelReview } from "./pages/ModelReview";
 import { Models } from "./pages/Models";
+import { Reviews } from "./pages/Reviews";
 import { Risk } from "./pages/Risk";
 import { Threats } from "./pages/Threats";
 // Cytoscape is large, so the diagram page loads on demand.
@@ -26,8 +28,10 @@ function AppRoutes() {
         <Route path="threats" element={<Threats />} />
         <Route path="risk" element={<Risk />} />
         <Route path="controls" element={<Controls />} />
+        <Route path="review" element={<ModelReview />} />
         <Route path="*" element={<Navigate to=".." relative="path" replace />} />
       </Route>
+      <Route path="/reviews" element={<Reviews />} />
       {/* The permission check here is a convenience: the server enforces it on every request. */}
       <Route path="/admin" element={<RequirePermission permission="audit:read"><Admin /></RequirePermission>} />
       <Route path="*" element={<Navigate to="/" replace />} />

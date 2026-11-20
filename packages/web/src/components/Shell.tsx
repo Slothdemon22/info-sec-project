@@ -11,6 +11,7 @@ import { tokens } from "../theme";
 
 const NAV = [
   { path: "/", label: "Models", match: (p: string) => p === "/" || p.startsWith("/models") },
+  { path: "/reviews", label: "Reviews", match: (p: string) => p.startsWith("/reviews") },
   { path: "/admin", label: "Admin & audit", match: (p: string) => p.startsWith("/admin"), adminOnly: true },
 ] as const;
 
