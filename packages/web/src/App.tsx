@@ -5,6 +5,7 @@ import { RequireAuth, RequirePermission } from "./components/guards";
 import { Shell } from "./components/Shell";
 import { Admin } from "./pages/Admin";
 import { Catalogue } from "./pages/Catalogue";
+import { Controls } from "./pages/Controls";
 import { Login } from "./pages/Login";
 import { ModelLayout } from "./pages/ModelLayout";
 import { ModelOverview } from "./pages/ModelOverview";
@@ -24,6 +25,7 @@ function AppRoutes() {
         <Route path="catalogue" element={<Catalogue />} />
         <Route path="threats" element={<Threats />} />
         <Route path="risk" element={<Risk />} />
+        <Route path="controls" element={<Controls />} />
         <Route path="*" element={<Navigate to=".." relative="path" replace />} />
       </Route>
       {/* The permission check here is a convenience: the server enforces it on every request. */}
