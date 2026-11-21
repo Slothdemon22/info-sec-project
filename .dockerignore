@@ -1,0 +1,14 @@
+# Nothing secret and nothing that can be rebuilt goes into the image.
+.git
+.github
+.env
+.env.*
+!.env.example
+secrets
+.local
+node_modules
+**/node_modules
+packages/web/dist
+coverage
+tests/evidence/out
+*.log

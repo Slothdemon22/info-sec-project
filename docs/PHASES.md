@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 15/15 · A2 15/15 · A3 15/15 · A4 12/15 · Total 57/60
+Progress: A1 15/15 · A2 15/15 · A3 15/15 · A4 13/15 · Total 58/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -89,7 +89,7 @@ Owner paths: `tests/`, `.github/`, `docs/`
 - [x] 10. `test(e2e):` browser smoke flow from login to export
 - [x] 11. `chore(scan):` dependency audit, secret and static-analysis scanning
 - [x] 12. `docs(security):` data-flow diagram with trust boundaries, 8+ threats mapped to mitigations
-- [ ] 13. `feat(pkg):` one-command start, seed data, optional app Dockerfile, recovery guide
+- [x] 13. `feat(pkg):` one-command start, seed data, optional app Dockerfile, recovery guide
 - [ ] 14. `docs(evidence):` evidence collector, results table, coverage, false positives/negatives and latency
 - [ ] 15. `docs(report):` final report, screenshots, claim-to-evidence links, release checklist
 
@@ -163,3 +163,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 4 | 10 | Playwright-core e2e from login to export, CI job |
 | 2026-11-28 | 4 | 11 | audit policy with expiring exceptions, static checks, repo secret scan, CodeQL, Dependabot |
 | 2026-11-28 | 4 | 12 | data-flow diagram, boundaries, 16 threats mapped to mitigations and tests |
+| 2026-11-28 | 4 | 13 | start:all, env setup, web server, demo seed, Dockerfile, reset script, operations guide |

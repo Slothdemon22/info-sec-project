@@ -28,7 +28,12 @@
     "audit:policy": "node scripts/audit-deps.mjs",
     "scan:repo": "node scripts/scan-secrets.mjs --tracked",
     "static:checks": "node scripts/static-checks.mjs",
-    "security:scan": "npm run scan:repo && npm run static:checks && npm run audit:policy"
+    "security:scan": "npm run scan:repo && npm run static:checks && npm run audit:policy",
+    "setup": "node scripts/setup-env.mjs",
+    "start:all": "node scripts/start.mjs",
+    "serve": "node scripts/serve-web.mjs",
+    "seed:demo": "tsx scripts/seed-demo.ts",
+    "admin:reset": "tsx scripts/reset-password.ts"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",

@@ -11,7 +11,7 @@ export const PATTERNS = [
   { name: "AWS access key id", re: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/ },
   { name: "Private key", re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/ },
   { name: "Slack token", re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/ },
-  { name: "Database URL with password", re: /\b(?:postgres(?:ql)?|mysql|mongodb|redis):\/\/[^\s:@/]+:(?!ci-only-password|password|changeme|change-me|example)[^\s@/]{6,}@/ },
+  { name: "Database URL with password", re: /\b(?:postgres(?:ql)?|mysql|mongodb|redis):\/\/[^\s:@/]+:(?!\$|ci-only-password|password|changeme|change-me|example)[^\s@/]{6,}@/ },
 ];
 
 /** Paths that may hold fake values on purpose. */
