@@ -5,5 +5,6 @@ export * from "./residual";
 export * from "./catalogue";
 export * from "./explain";
 export * from "./manifest";
+export * from "./analyze";
 export * from "./controls";
 export * from "./diff";
