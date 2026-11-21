@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 12/15 · A2 0/15 · A3 0/15 · A4 0/15 · Total 12/60
+Progress: A1 13/15 · A2 0/15 · A3 0/15 · A4 0/15 · Total 13/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -29,7 +29,7 @@ Owner paths: `packages/server`, `docker-compose.yml`, `.env.example`
 - [x] 10. `feat(analysis):` analysis endpoint calling the engine, storing rule versions and thresholds
 - [x] 11. `feat(versions):` versioned snapshots, history and comparison endpoints
 - [x] 12. `feat(review):` review state machine (submit, approve, reject) with confirmation
-- [ ] 13. `feat(config):` admin threshold and rule config endpoints, each change audited
+- [x] 13. `feat(config):` admin threshold and rule config endpoints, each change audited
 - [ ] 14. `feat(report):` sanitized report export, audit-log read and chain-verify endpoints
 - [ ] 15. `chore(api):` error-code hardening, request IDs, graceful shutdown, API docs
 
@@ -118,3 +118,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 1 | 10 | Analysis runs via engine, stored with ruleset version, thresholds, disabled rules, input hash and timing; list, detail and reproduce endpoints; thresholds and rules from config, 174 tests passing |
 | 2026-11-28 | 1 | 11 | Version list, read, create (only after review, race-safe), compare with structure diff and risk delta computed on the fly, owner or admin rule, audited, 191 tests passing |
 | 2026-11-28 | 1 | 12 | Submit (needs fresh analysis and confirmation) and approve/reject (admin only, comment on reject, four-eyes rule) as race-safe state machine, review list and detail, audited, 211 tests passing |
+| 2026-11-28 | 1 | 13 | Read settings (all roles), admin-only threshold and disabled-rule updates with strict validation, race-safe, audit with old and new value, effect on new runs only, 223 tests passing |

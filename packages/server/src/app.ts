@@ -11,6 +11,7 @@ import { createAuthDeps, type AppOptions } from "./deps";
 import { dummyHash } from "./passwords";
 import { authRouter } from "./routes/auth";
 import { analysisRouter } from "./routes/analysis";
+import { configRouter } from "./routes/config";
 import { modelsRouter } from "./routes/models";
 import { reviewsRouter } from "./routes/reviews";
 import { usersRouter } from "./routes/users";
@@ -51,6 +52,7 @@ export function createApp(db: Db, redis: Redis, options: AppOptions = {}): Expre
 
   app.use("/api/auth", authRouter(authDeps));
   app.use("/api/users", usersRouter(authDeps));
+  app.use("/api/config", configRouter(authDeps));
   app.use("/api/models", modelsRouter(authDeps));
   app.use("/api", analysisRouter(authDeps));
   app.use("/api", versionsRouter(authDeps));
