@@ -33,7 +33,8 @@
     "start:all": "node scripts/start.mjs",
     "serve": "node scripts/serve-web.mjs",
     "seed:demo": "tsx scripts/seed-demo.ts",
-    "admin:reset": "tsx scripts/reset-password.ts"
+    "admin:reset": "tsx scripts/reset-password.ts",
+    "evidence": "tsx scripts/collect-evidence.ts"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",

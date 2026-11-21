@@ -1,0 +1,1540 @@
+{
+  "meta": {
+    "generatedAt": "2026-11-28T09:26:05Z",
+    "commit": "40dba95",
+    "node": "v26.13.0",
+    "rulesetVersion": "1.1.0"
+  },
+  "tests": {
+    "files": 75,
+    "total": 1146,
+    "passed": 1146,
+    "failed": 0
+  },
+  "evaluation": {
+    "cases": 12,
+    "expected": 31,
+    "tp": 30,
+    "fp": 2,
+    "fn": 1,
+    "precision": 0.9375,
+    "recall": 0.967741935483871,
+    "f1": 0.9523809523809523,
+    "goodModels": 4,
+    "falsePositivesOnGoodModels": 0,
+    "misses": [
+      "ElevatedPrivilege api in conflicting-controls.json"
+    ],
+    "extras": [
+      "Tampering logs in conflicting-controls.json",
+      "Tampering cache in adverse-exposed-datastore.json"
+    ]
+  },
+  "latency": [
+    {
+      "operation": "GET /api/health",
+      "samples": 40,
+      "p50": 0.53,
+      "p95": 0.65,
+      "max": 0.95
+    },
+    {
+      "operation": "GET /api/models",
+      "samples": 40,
+      "p50": 1.27,
+      "p95": 1.4,
+      "max": 1.42
+    },
+    {
+      "operation": "POST analysis, 3 components",
+      "samples": 25,
+      "p50": 4.46,
+      "p95": 6.76,
+      "max": 7.57
+    },
+    {
+      "operation": "POST analysis, 200 components",
+      "samples": 15,
+      "p50": 9.37,
+      "p95": 13.08,
+      "max": 13.08
+    },
+    {
+      "operation": "GET report (Markdown)",
+      "samples": 25,
+      "p50": 3.9,
+      "p95": 4.62,
+      "max": 4.78
+    }
+  ],
+  "engineLatency": [
+    {
+      "operation": "10 components, 10 flows",
+      "samples": 30,
+      "p50": 0.07,
+      "p95": 0.13,
+      "max": 0.16
+    },
+    {
+      "operation": "100 components, 100 flows",
+      "samples": 30,
+      "p50": 0.17,
+      "p95": 0.47,
+      "max": 0.73
+    },
+    {
+      "operation": "500 components, 500 flows",
+      "samples": 30,
+      "p50": 1.17,
+      "p95": 1.54,
+      "max": 1.63
+    }
+  ],
+  "coverage": [
+    {
+      "area": "Engine (packages/engine/src)",
+      "lines": 100,
+      "statements": 100,
+      "functions": 100,
+      "branches": 93.9
+    },
+    {
+      "area": "Server (packages/server/src)",
+      "lines": 95.9,
+      "statements": 93.7,
+      "functions": 91.8,
+      "branches": 87.3
+    },
+    {
+      "area": "Shared (packages/shared/src)",
+      "lines": 97.6,
+      "statements": 97.9,
+      "functions": 100,
+      "branches": 96.7
+    }
+  ],
+  "records": [
+    {
+      "id": "AUTH-cookie-flags",
+      "suite": "auth",
+      "input": "POST /api/auth/login",
+      "expected": "HttpOnly; SameSite=Strict; Path=/; no Domain",
+      "actual": "sid=<redacted>; Max-Age=28800; Path=/; Expires=Sat, 28 Nov 2026 17:25:55 GMT; HttpOnly; SameSite=Strict",
+      "evidence": "Set-Cookie header",
+      "pass": true
+    },
+    {
+      "id": "AUTH-idle-expiry",
+      "suite": "auth",
+      "input": "GET /api/auth/me after 2.2 s idle (idle limit 1 s)",
+      "expected": "401",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"d0e05f71-657d-4172-8d7e-f206b9fc0be7\"}}",
+      "pass": true
+    },
+    {
+      "id": "AUTH-lockout",
+      "suite": "auth",
+      "input": "3 wrong passwords, then the right one",
+      "expected": "429 with Retry-After, no cookie",
+      "actual": "429",
+      "evidence": "retry-after=60; audit reasons=invalid_credentials,invalid_credentials,locked_out",
+      "pass": true
+    },
+    {
+      "id": "SQLI-login",
+      "suite": "security",
+      "input": "12 payloads as username and password",
+      "expected": "no sign-in, no database error text, users table unchanged",
+      "actual": "all refused",
+      "evidence": "users before and after: 3",
+      "pass": true
+    },
+    {
+      "id": "XSS-headers",
+      "suite": "security",
+      "input": "health, 404, 403 and 200 answers",
+      "expected": "nosniff, CSP default-src self, no x-powered-by, HSTS",
+      "actual": "present on all four",
+      "evidence": "response headers",
+      "pass": true
+    },
+    {
+      "id": "CSRF-token",
+      "suite": "security",
+      "input": "POST /api/models with a valid session and no, wrong, or someone else's token",
+      "expected": "403 and nothing created",
+      "actual": "403,403,403",
+      "evidence": "models before and after: 21",
+      "pass": true
+    },
+    {
+      "id": "T1-good-architecture.json",
+      "suite": "T1",
+      "input": "good-architecture.json",
+      "expected": "0 threats, 0 conflicts, 0 warnings",
+      "actual": "0 threats, 0 conflicts",
+      "evidence": "ruleset 1.1.0, input hash b7531f8e2546",
+      "pass": true
+    },
+    {
+      "id": "T1-good-microservices.json",
+      "suite": "T1",
+      "input": "good-microservices.json",
+      "expected": "0 threats, 0 conflicts, 0 warnings",
+      "actual": "0 threats, 0 conflicts",
+      "evidence": "ruleset 1.1.0, input hash bc5c40611cac",
+      "pass": true
+    },
+    {
+      "id": "T1-good-iot.json",
+      "suite": "T1",
+      "input": "good-iot.json",
+      "expected": "0 threats, 0 conflicts, 0 warnings",
+      "actual": "0 threats, 0 conflicts",
+      "evidence": "ruleset 1.1.0, input hash 30c91998502f",
+      "pass": true
+    },
+    {
+      "id": "T1-missing-boundary.json",
+      "suite": "T1",
+      "input": "missing-boundary.json",
+      "expected": "ID f1; T f1; S f1; ID f2; T f2; S f2; E web; D web; ID db; T db",
+      "actual": "ID f1; T f1; S f1; ID f2; T f2; S f2; E web; D web; ID db; T db",
+      "evidence": "missed: none; known misses (documented): none; extra: none",
+      "pass": true
+    },
+    {
+      "id": "T1-conflicting-controls.json",
+      "suite": "T1",
+      "input": "conflicting-controls.json",
+      "expected": "E api; ID logs",
+      "actual": "T logs; ID logs",
+      "evidence": "missed: none; known misses (documented): E api; extra: T logs",
+      "pass": true
+    },
+    {
+      "id": "T1-adverse-unencrypted-pii.json",
+      "suite": "T1",
+      "input": "adverse-unencrypted-pii.json",
+      "expected": "ID f1; T f1; ID f2; D api; ID db",
+      "actual": "ID f1; T f1; ID f2; D api; ID db",
+      "evidence": "missed: none; known misses (documented): none; extra: none",
+      "pass": true
+    },
+    {
+      "id": "T1-adverse-no-authentication.json",
+      "suite": "T1",
+      "input": "adverse-no-authentication.json",
+      "expected": "S f1; S f2; S f3",
+      "actual": "S f1; S f2; S f3",
+      "evidence": "missed: none; known misses (documented): none; extra: none",
+      "pass": true
+    },
+    {
+      "id": "T1-adverse-exposed-datastore.json",
+      "suite": "T1",
+      "input": "adverse-exposed-datastore.json",
+      "expected": "E f1; R f1; ID db; T db; ID cache",
+      "actual": "R f1; E f1; ID db; T db; T cache; ID cache",
+      "evidence": "missed: none; known misses (documented): none; extra: T cache",
+      "pass": true
+    },
+    {
+      "id": "T1-adverse-weak-process.json",
+      "suite": "T1",
+      "input": "adverse-weak-process.json",
+      "expected": "D api; R api; E api; E worker",
+      "actual": "R api; D api; E api; E worker",
+      "evidence": "missed: none; known misses (documented): none; extra: none",
+      "pass": true
+    },
+    {
+      "id": "T1-adverse-hub-datastore.json",
+      "suite": "T1",
+      "input": "adverse-hub-datastore.json",
+      "expected": "D shared-db",
+      "actual": "D shared-db",
+      "evidence": "missed: none; known misses (documented): none; extra: none",
+      "pass": true
+    },
+    {
+      "id": "T1-adverse-external-same-zone.json",
+      "suite": "T1",
+      "input": "adverse-external-same-zone.json",
+      "expected": "S f1",
+      "actual": "S f1",
+      "evidence": "missed: none; known misses (documented): none; extra: none",
+      "pass": true
+    },
+    {
+      "id": "T2-missing-boundary",
+      "suite": "T2",
+      "input": "missing-boundary.json (no trust boundaries)",
+      "expected": "warnings NO_TRUST_BOUNDARY and COMPONENT_NO_BOUNDARY; unencrypted and unauthenticated flows reported",
+      "actual": "warnings: NO_TRUST_BOUNDARY, COMPONENT_NO_BOUNDARY, COMPONENT_NO_BOUNDARY, COMPONENT_NO_BOUNDARY; 10 threats",
+      "evidence": "analysis 51594554cd0c",
+      "pass": true
+    },
+    {
+      "id": "T3-conflicting-controls",
+      "suite": "T3",
+      "input": "conflicting-controls.json",
+      "expected": "2 conflicts: api (allow-all + deny-all) and logs (plaintext-logging + pii-redaction)",
+      "actual": "api: allow-all + deny-all; logs: pii-redaction + plaintext-logging",
+      "evidence": "analysis result and the exported report agree",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/health",
+      "suite": "T4",
+      "input": "GET /api/health as admin",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"status\":\"ok\",\"database\":true,\"cache\":true}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/health",
+      "suite": "T4",
+      "input": "GET /api/health as analyst",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"status\":\"ok\",\"database\":true,\"cache\":true}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/health",
+      "suite": "T4",
+      "input": "GET /api/health as viewer",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"status\":\"ok\",\"database\":true,\"cache\":true}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-GET-/api/auth/me",
+      "suite": "T4",
+      "input": "GET /api/auth/me without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"08d77844-6a18-4781-a2bf-3f07be36ebaf\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/auth/me",
+      "suite": "T4",
+      "input": "GET /api/auth/me as admin",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"username\":\"h-admin\",\"role\":\"admin\",\"csrfToken\":\"rbV16AKInT9QxCo6VSQhLeMvJphKX5u0fCmmfGcwDmA\"}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/auth/me",
+      "suite": "T4",
+      "input": "GET /api/auth/me as analyst",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"username\":\"h-analyst\",\"role\":\"analyst\",\"csrfToken\":\"1SYDTboHZbbcnNUCvpk55BULtFjUeEgYRz8BSe1xiVg\"}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/auth/me",
+      "suite": "T4",
+      "input": "GET /api/auth/me as viewer",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"username\":\"h-viewer\",\"role\":\"viewer\",\"csrfToken\":\"zjx6SWtrWeTrjTvggMns-JW-yO8l6noOdm671WtS3aM\"}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-GET-/api/auth/permissions",
+      "suite": "T4",
+      "input": "GET /api/auth/permissions without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"d65a65d1-d234-4c79-abf5-4be954b491b5\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/auth/permissions",
+      "suite": "T4",
+      "input": "GET /api/auth/permissions as admin",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"role\":\"admin\",\"permissions\":[\"model:read\",\"model:write\",\"analysis:run\",\"review:decide\",\"report:export\",\"config:write\",\"audit:read\",\"user:manage\"]}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/auth/permissions",
+      "suite": "T4",
+      "input": "GET /api/auth/permissions as analyst",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"role\":\"analyst\",\"permissions\":[\"model:read\",\"model:write\",\"analysis:run\",\"review:submit\",\"report:export\"]}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/auth/permissions",
+      "suite": "T4",
+      "input": "GET /api/auth/permissions as viewer",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"role\":\"viewer\",\"permissions\":[\"model:read\"]}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-POST-/api/auth/password",
+      "suite": "T4",
+      "input": "POST /api/auth/password without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"64f13970-6b85-422d-ad6d-7d728a931095\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-POST-/api/auth/password",
+      "suite": "T4",
+      "input": "POST /api/auth/password as admin",
+      "expected": "not 401 or 403",
+      "actual": "400",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"1e0c6fed-37e3-490c-9955-e2b532576efb\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-POST-/api/auth/password",
+      "suite": "T4",
+      "input": "POST /api/auth/password as analyst",
+      "expected": "not 401 or 403",
+      "actual": "400",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"43b1d123-9b20-46d0-acd4-685ba405ce3c\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-POST-/api/auth/password",
+      "suite": "T4",
+      "input": "POST /api/auth/password as viewer",
+      "expected": "not 401 or 403",
+      "actual": "400",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"57506842-cc6c-449f-86da-00339b453769\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-GET-/api/users",
+      "suite": "T4",
+      "input": "GET /api/users without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"402b4e62-ccae-41eb-8909-b4f150a911d3\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/users",
+      "suite": "T4",
+      "input": "GET /api/users as admin",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"users\":[{\"id\":\"85107fac-fe90-4daa-952a-a33a860a5402\",\"username\":\"h-admin\",\"role\":\"admin\",\"disabled\":false,\"createdAt\":\"2026-11-28T09:25:56.440Z\"},{\"id\":\"514250c9-7c5e-435c-8c87-361c0ecfadef\",\"userna",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/users",
+      "suite": "T4",
+      "input": "GET /api/users as analyst",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"f5476eac-b2b6-4030-a3c7-6f8690a5658a\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/users",
+      "suite": "T4",
+      "input": "GET /api/users as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"fc9cd635-44f8-42ed-9035-1145949afbcd\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-POST-/api/users",
+      "suite": "T4",
+      "input": "POST /api/users without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"71a37d1a-8f24-4778-b1b6-bdfb88982b30\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-POST-/api/users",
+      "suite": "T4",
+      "input": "POST /api/users as admin",
+      "expected": "not 401 or 403",
+      "actual": "400",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"8fa7b1d9-7a31-4d41-8a4f-3ac636207d9b\",\"details\":[\"username: Invalid input: expected string, received undefined\"",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-POST-/api/users",
+      "suite": "T4",
+      "input": "POST /api/users as analyst",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"15c9ebde-59ff-4807-a30b-eb57e7c0c44d\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-POST-/api/users",
+      "suite": "T4",
+      "input": "POST /api/users as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"cabc0f6e-ca2d-477a-baea-323652868216\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-PATCH-/api/users/:id",
+      "suite": "T4",
+      "input": "PATCH /api/users/:id without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"fdb1ff80-1d4b-4005-a396-6d7655c2f592\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-PATCH-/api/users/:id",
+      "suite": "T4",
+      "input": "PATCH /api/users/:id as admin",
+      "expected": "not 401 or 403",
+      "actual": "400",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"5e29a8e7-718e-4e0e-94f9-e784cf90d97d\",\"details\":[\"(root): Provide role or disabled.\"]}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-PATCH-/api/users/:id",
+      "suite": "T4",
+      "input": "PATCH /api/users/:id as analyst",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"b76b8322-2068-4f35-9358-1c762a3d6b54\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-PATCH-/api/users/:id",
+      "suite": "T4",
+      "input": "PATCH /api/users/:id as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"a0aa1fad-b821-4755-8229-7ead55037028\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-POST-/api/users/:id/password",
+      "suite": "T4",
+      "input": "POST /api/users/:id/password without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"defbfb4b-3390-4dae-9e24-80dd0c80dba3\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-POST-/api/users/:id/password",
+      "suite": "T4",
+      "input": "POST /api/users/:id/password as admin",
+      "expected": "not 401 or 403",
+      "actual": "400",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"623412d6-14cd-45ac-bc9b-915dbadf1086\",\"details\":[\"password: Invalid input: expected string, received undefined\"",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-POST-/api/users/:id/password",
+      "suite": "T4",
+      "input": "POST /api/users/:id/password as analyst",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"417ca21a-182a-4d6a-9ae8-912d40d31457\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-POST-/api/users/:id/password",
+      "suite": "T4",
+      "input": "POST /api/users/:id/password as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"5cd6ef92-dd40-43b0-9e5f-3fc8802867f3\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-GET-/api/config",
+      "suite": "T4",
+      "input": "GET /api/config without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"04801609-6da9-4a79-80e0-f9c91390720d\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/config",
+      "suite": "T4",
+      "input": "GET /api/config as admin",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"thresholds\":{\"medium\":6,\"high\":12,\"critical\":20},\"disabledRules\":[],\"updated\":{\"thresholds\":{\"updatedBy\":null,\"updatedAt\":\"2026-11-28T09:25:56.359Z\"},\"disabledRules\":{\"updatedBy\":null,\"updatedAt\":\"2",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/config",
+      "suite": "T4",
+      "input": "GET /api/config as analyst",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"thresholds\":{\"medium\":6,\"high\":12,\"critical\":20},\"disabledRules\":[],\"updated\":{\"thresholds\":{\"updatedBy\":null,\"updatedAt\":\"2026-11-28T09:25:56.359Z\"},\"disabledRules\":{\"updatedBy\":null,\"updatedAt\":\"2",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/config",
+      "suite": "T4",
+      "input": "GET /api/config as viewer",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"thresholds\":{\"medium\":6,\"high\":12,\"critical\":20},\"disabledRules\":[],\"updated\":{\"thresholds\":{\"updatedBy\":null,\"updatedAt\":\"2026-11-28T09:25:56.359Z\"},\"disabledRules\":{\"updatedBy\":null,\"updatedAt\":\"2",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-PUT-/api/config/risk-thresholds",
+      "suite": "T4",
+      "input": "PUT /api/config/risk-thresholds without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"615d8fc4-58cf-472e-b9fa-711408b97c90\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-PUT-/api/config/risk-thresholds",
+      "suite": "T4",
+      "input": "PUT /api/config/risk-thresholds as admin",
+      "expected": "not 401 or 403",
+      "actual": "400",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"9d0a3556-ec22-4395-a2b5-bcf36d47e50a\",\"details\":[\"medium: Invalid input: expected number, received undefined\",\"",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-PUT-/api/config/risk-thresholds",
+      "suite": "T4",
+      "input": "PUT /api/config/risk-thresholds as analyst",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"adfb642d-6f87-49ba-8508-271bcc2d7d2e\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-PUT-/api/config/risk-thresholds",
+      "suite": "T4",
+      "input": "PUT /api/config/risk-thresholds as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"f9d7bf60-f572-431b-8308-f2265a520a88\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-PUT-/api/config/disabled-rules",
+      "suite": "T4",
+      "input": "PUT /api/config/disabled-rules without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"1f35335d-bbe3-4d88-9726-24ecee9e2543\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-PUT-/api/config/disabled-rules",
+      "suite": "T4",
+      "input": "PUT /api/config/disabled-rules as admin",
+      "expected": "not 401 or 403",
+      "actual": "400",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"2344a1f1-0aa7-47bb-b3e1-ce8bcaf49f61\",\"details\":[\"rules: Invalid input: expected array, received undefined\"]}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-PUT-/api/config/disabled-rules",
+      "suite": "T4",
+      "input": "PUT /api/config/disabled-rules as analyst",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"0a7f64f1-aad5-43b6-a125-161a7acddbc6\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-PUT-/api/config/disabled-rules",
+      "suite": "T4",
+      "input": "PUT /api/config/disabled-rules as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"a5f87f53-f04d-4656-8741-adba5362b456\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-GET-/api/audit",
+      "suite": "T4",
+      "input": "GET /api/audit without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"894c3269-12b3-4726-9101-ea0e9996fef7\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/audit",
+      "suite": "T4",
+      "input": "GET /api/audit as admin",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"events\":[{\"id\":15,\"timestamp\":\"2026-11-28T09:25:56.800Z\",\"actor\":\"h-viewer\",\"action\":\"access_denied\",\"target\":\"PUT /api/config/disabled-rules\",\"outcome\":\"denied\",\"details\":{\"permission\":\"config:writ",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/audit",
+      "suite": "T4",
+      "input": "GET /api/audit as analyst",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"2d8bb52c-adca-4a82-91b6-3e63864e97b5\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/audit",
+      "suite": "T4",
+      "input": "GET /api/audit as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"42629029-0aec-4854-b82e-e9a041b3d36f\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-GET-/api/audit/verify",
+      "suite": "T4",
+      "input": "GET /api/audit/verify without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"404ef0d1-bc91-4f51-be30-86f0f4dcdcf7\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/audit/verify",
+      "suite": "T4",
+      "input": "GET /api/audit/verify as admin",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"intact\":true,\"brokenAt\":null,\"events\":17,\"checkedAt\":\"2026-11-28T09:25:56.836Z\"}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/audit/verify",
+      "suite": "T4",
+      "input": "GET /api/audit/verify as analyst",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"937ddbec-bbf2-49eb-bd40-8f17fdec512a\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/audit/verify",
+      "suite": "T4",
+      "input": "GET /api/audit/verify as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"71cc91fa-2e9b-468e-a5f9-472b8bd41adb\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-GET-/api/models",
+      "suite": "T4",
+      "input": "GET /api/models without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"d0a0597d-f7ad-45b1-ba3f-d621530e819b\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/models",
+      "suite": "T4",
+      "input": "GET /api/models as admin",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"models\":[]}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/models",
+      "suite": "T4",
+      "input": "GET /api/models as analyst",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"models\":[]}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/models",
+      "suite": "T4",
+      "input": "GET /api/models as viewer",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"models\":[]}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-POST-/api/models",
+      "suite": "T4",
+      "input": "POST /api/models without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"af742598-1344-49b0-b260-53aa5a30c59d\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-POST-/api/models",
+      "suite": "T4",
+      "input": "POST /api/models as admin",
+      "expected": "not 401 or 403",
+      "actual": "400",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"eda06c01-c4d1-48c1-8063-4b7d1584423a\",\"details\":[\"name: Invalid input: expected string, received undefined\"]}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-POST-/api/models",
+      "suite": "T4",
+      "input": "POST /api/models as analyst",
+      "expected": "not 401 or 403",
+      "actual": "400",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"6bfc049d-569b-44be-8070-996ccb788cfd\",\"details\":[\"name: Invalid input: expected string, received undefined\"]}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-POST-/api/models",
+      "suite": "T4",
+      "input": "POST /api/models as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"dd5e8118-df45-4c25-8ce8-d190fa30a6f9\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-POST-/api/models/import",
+      "suite": "T4",
+      "input": "POST /api/models/import without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"1ff1b72f-c259-4aa8-a18a-b9fb58653864\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-POST-/api/models/import",
+      "suite": "T4",
+      "input": "POST /api/models/import as admin",
+      "expected": "not 401 or 403",
+      "actual": "400",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"58d00f6e-023d-4f4c-9542-b6eb0d62f764\",\"details\":[\"name: Invalid input: expected string, received undefined\",\"co",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-POST-/api/models/import",
+      "suite": "T4",
+      "input": "POST /api/models/import as analyst",
+      "expected": "not 401 or 403",
+      "actual": "400",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"577acb04-e4f8-4dc7-86e0-ae00a9da21ee\",\"details\":[\"name: Invalid input: expected string, received undefined\",\"co",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-POST-/api/models/import",
+      "suite": "T4",
+      "input": "POST /api/models/import as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"a93f30d9-d741-4231-9c4b-f8d7ed50cd84\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-GET-/api/models/:id",
+      "suite": "T4",
+      "input": "GET /api/models/:id without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"f5e1d7b0-80c0-487d-b224-67cd168e44b3\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/models/:id",
+      "suite": "T4",
+      "input": "GET /api/models/:id as admin",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"040aac52-7a56-493d-8662-fd48f0df00a4\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/models/:id",
+      "suite": "T4",
+      "input": "GET /api/models/:id as analyst",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"8abca364-a01b-4806-abaf-626b77ba8e93\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/models/:id",
+      "suite": "T4",
+      "input": "GET /api/models/:id as viewer",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"99cc4085-6736-4b7a-bc10-c2b43417e334\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-PATCH-/api/models/:id",
+      "suite": "T4",
+      "input": "PATCH /api/models/:id without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"3c93b869-8728-4c8d-b804-2751f984b70e\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-PATCH-/api/models/:id",
+      "suite": "T4",
+      "input": "PATCH /api/models/:id as admin",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"0adf7586-85a6-454f-b542-0fc30e0249ec\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-PATCH-/api/models/:id",
+      "suite": "T4",
+      "input": "PATCH /api/models/:id as analyst",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"ec7f7fa4-c755-4ff6-9b45-6f6bbf75c981\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-PATCH-/api/models/:id",
+      "suite": "T4",
+      "input": "PATCH /api/models/:id as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"cf55b4c6-ea6b-4bfd-84bc-39a499f4716e\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-PUT-/api/models/:id/body",
+      "suite": "T4",
+      "input": "PUT /api/models/:id/body without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"2e979bd2-b64f-4357-b877-493616b30a5e\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-PUT-/api/models/:id/body",
+      "suite": "T4",
+      "input": "PUT /api/models/:id/body as admin",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"5bcfd601-f3d6-4f81-9cfd-8d90b953fe9d\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-PUT-/api/models/:id/body",
+      "suite": "T4",
+      "input": "PUT /api/models/:id/body as analyst",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"d0bdc98a-1d1c-4e07-9c26-d77f51241522\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-PUT-/api/models/:id/body",
+      "suite": "T4",
+      "input": "PUT /api/models/:id/body as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"10263227-91f1-494e-8d5c-a95951d6d0eb\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-DELETE-/api/models/:id",
+      "suite": "T4",
+      "input": "DELETE /api/models/:id without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"c7f664ff-1cf3-48c6-aaf6-603a63cbaab1\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-DELETE-/api/models/:id",
+      "suite": "T4",
+      "input": "DELETE /api/models/:id as admin",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"8c0e1383-ce94-4c79-a674-c4d876da465c\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-DELETE-/api/models/:id",
+      "suite": "T4",
+      "input": "DELETE /api/models/:id as analyst",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"228eeb20-acf7-4ce7-b9c1-00ea2ba91649\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-DELETE-/api/models/:id",
+      "suite": "T4",
+      "input": "DELETE /api/models/:id as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"3084980f-c010-4ec9-89b2-6de0360ba3d0\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-POST-/api/models/:id/analysis",
+      "suite": "T4",
+      "input": "POST /api/models/:id/analysis without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"c0e7b899-f64a-48dd-a840-8d7ea6a5441f\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-POST-/api/models/:id/analysis",
+      "suite": "T4",
+      "input": "POST /api/models/:id/analysis as admin",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"4ce913ae-8710-468c-abf1-30457435feaf\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-POST-/api/models/:id/analysis",
+      "suite": "T4",
+      "input": "POST /api/models/:id/analysis as analyst",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"f6bfb9ca-adf8-42db-97aa-451a2a86b873\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-POST-/api/models/:id/analysis",
+      "suite": "T4",
+      "input": "POST /api/models/:id/analysis as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"d15d91f6-42f8-4bdb-b75e-ba0bcc54fc71\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-GET-/api/models/:id/analyses",
+      "suite": "T4",
+      "input": "GET /api/models/:id/analyses without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"0c610e8d-addb-49cb-b1bc-68b4f7ab631d\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/models/:id/analyses",
+      "suite": "T4",
+      "input": "GET /api/models/:id/analyses as admin",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"4f0e665d-4db1-46ef-924f-ebea8d5ce7ed\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/models/:id/analyses",
+      "suite": "T4",
+      "input": "GET /api/models/:id/analyses as analyst",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"20d980d3-acc9-44db-98a0-43aeb88b0b69\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/models/:id/analyses",
+      "suite": "T4",
+      "input": "GET /api/models/:id/analyses as viewer",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"b33e4c23-55c2-4cd7-886f-adbaf55e3223\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-GET-/api/analyses/:id",
+      "suite": "T4",
+      "input": "GET /api/analyses/:id without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"8f5815da-0381-4f76-a506-819eb8aaef1f\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/analyses/:id",
+      "suite": "T4",
+      "input": "GET /api/analyses/:id as admin",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"730a7813-803a-407c-b0a7-1ae6e156ac99\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/analyses/:id",
+      "suite": "T4",
+      "input": "GET /api/analyses/:id as analyst",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"c0624de4-07d2-41c1-b4c4-5089450a52ef\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/analyses/:id",
+      "suite": "T4",
+      "input": "GET /api/analyses/:id as viewer",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"23f73b44-1968-4127-9455-144b805dbde0\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-GET-/api/analyses/:id/reproduce",
+      "suite": "T4",
+      "input": "GET /api/analyses/:id/reproduce without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"c22cfbe2-288b-4320-9c36-11719411f8db\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/analyses/:id/reproduce",
+      "suite": "T4",
+      "input": "GET /api/analyses/:id/reproduce as admin",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"18d6fff9-df5b-475c-a060-80cedfa92e2a\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/analyses/:id/reproduce",
+      "suite": "T4",
+      "input": "GET /api/analyses/:id/reproduce as analyst",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"3d1f1da2-d14b-4517-92f7-7491e6275ad3\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/analyses/:id/reproduce",
+      "suite": "T4",
+      "input": "GET /api/analyses/:id/reproduce as viewer",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"46b8b97a-4389-4151-a1d9-94f5991f443d\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-GET-/api/models/:id/versions",
+      "suite": "T4",
+      "input": "GET /api/models/:id/versions without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"4dd61818-cf48-445c-9367-0f70d3932c31\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/models/:id/versions",
+      "suite": "T4",
+      "input": "GET /api/models/:id/versions as admin",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"d04c949a-818a-4a74-b9c4-73dfb4b4367b\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/models/:id/versions",
+      "suite": "T4",
+      "input": "GET /api/models/:id/versions as analyst",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"8b90c2f4-aefe-4a71-8ec3-bce3db47d708\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/models/:id/versions",
+      "suite": "T4",
+      "input": "GET /api/models/:id/versions as viewer",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"f4ba7763-e368-4d8d-9d33-8bd64c76ba70\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-GET-/api/models/:id/versions/:n",
+      "suite": "T4",
+      "input": "GET /api/models/:id/versions/:n without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"9be8bf00-652a-4243-9a8a-439f203a21fc\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/models/:id/versions/:n",
+      "suite": "T4",
+      "input": "GET /api/models/:id/versions/:n as admin",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"9e199342-c3bb-471a-a0c9-cf4ee82e0266\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/models/:id/versions/:n",
+      "suite": "T4",
+      "input": "GET /api/models/:id/versions/:n as analyst",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"e8ed3a30-35f7-44fd-b9ec-bac460c9a3e2\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/models/:id/versions/:n",
+      "suite": "T4",
+      "input": "GET /api/models/:id/versions/:n as viewer",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"e23d1e0c-0cbd-4edf-8c9f-f010e74d2d96\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-POST-/api/models/:id/versions",
+      "suite": "T4",
+      "input": "POST /api/models/:id/versions without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"947da045-c059-4789-8504-bd967de7f352\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-POST-/api/models/:id/versions",
+      "suite": "T4",
+      "input": "POST /api/models/:id/versions as admin",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"a19d0190-54fc-480f-ab69-8a8265214a2d\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-POST-/api/models/:id/versions",
+      "suite": "T4",
+      "input": "POST /api/models/:id/versions as analyst",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"ed46a357-4899-49ac-9e15-eb8dfc593812\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-POST-/api/models/:id/versions",
+      "suite": "T4",
+      "input": "POST /api/models/:id/versions as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"3caae35c-5e09-441d-af9d-069d50632086\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-GET-/api/models/:id/compare",
+      "suite": "T4",
+      "input": "GET /api/models/:id/compare without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"ce9454ec-84a8-413c-ba69-acaf5123f518\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/models/:id/compare",
+      "suite": "T4",
+      "input": "GET /api/models/:id/compare as admin",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"239267fc-c0be-4889-a4ce-5ce136ba6ae3\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/models/:id/compare",
+      "suite": "T4",
+      "input": "GET /api/models/:id/compare as analyst",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"9c9b42f6-7f96-4a1b-901c-3a864d21357c\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/models/:id/compare",
+      "suite": "T4",
+      "input": "GET /api/models/:id/compare as viewer",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"56b7406d-e88a-4278-b012-797f0076f90d\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-GET-/api/models/:id/versions/:n/report",
+      "suite": "T4",
+      "input": "GET /api/models/:id/versions/:n/report without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"38de2bce-389a-4195-862e-b6495dfd6824\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/models/:id/versions/:n/report",
+      "suite": "T4",
+      "input": "GET /api/models/:id/versions/:n/report as admin",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"9c33da5e-cd01-4e0e-98a8-88d79fb2b4aa\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/models/:id/versions/:n/report",
+      "suite": "T4",
+      "input": "GET /api/models/:id/versions/:n/report as analyst",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"f5f34af9-86db-44c9-b2c3-31788178fa2c\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/models/:id/versions/:n/report",
+      "suite": "T4",
+      "input": "GET /api/models/:id/versions/:n/report as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"99510852-da7b-4de8-8249-d3e336e7f3b7\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-POST-/api/models/:id/versions/:n/submit",
+      "suite": "T4",
+      "input": "POST /api/models/:id/versions/:n/submit without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"4554bf8d-4c3b-4480-ab9a-42930846a95d\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-POST-/api/models/:id/versions/:n/submit",
+      "suite": "T4",
+      "input": "POST /api/models/:id/versions/:n/submit as admin",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"55de0582-5514-4192-be25-599b6f4abdf4\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-POST-/api/models/:id/versions/:n/submit",
+      "suite": "T4",
+      "input": "POST /api/models/:id/versions/:n/submit as analyst",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"7d36f14e-df8f-4a53-8189-1cdc2b50295d\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-POST-/api/models/:id/versions/:n/submit",
+      "suite": "T4",
+      "input": "POST /api/models/:id/versions/:n/submit as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"c56233d7-bc3a-4db9-8ff2-e0da8b896122\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-GET-/api/reviews",
+      "suite": "T4",
+      "input": "GET /api/reviews without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"0c756e0d-93bc-4652-80a2-7312da641b6e\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/reviews",
+      "suite": "T4",
+      "input": "GET /api/reviews as admin",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"reviews\":[]}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/reviews",
+      "suite": "T4",
+      "input": "GET /api/reviews as analyst",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"reviews\":[]}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/reviews",
+      "suite": "T4",
+      "input": "GET /api/reviews as viewer",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"reviews\":[]}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-GET-/api/reviews/:id",
+      "suite": "T4",
+      "input": "GET /api/reviews/:id without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"5df6fb1c-2fd1-4fbb-8554-a2696c714bcf\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-GET-/api/reviews/:id",
+      "suite": "T4",
+      "input": "GET /api/reviews/:id as admin",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"7222206b-4bb8-4b03-b4af-d8f2d699f29e\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/reviews/:id",
+      "suite": "T4",
+      "input": "GET /api/reviews/:id as analyst",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"790b6be4-c30d-4138-abfe-7f28200a358b\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/reviews/:id",
+      "suite": "T4",
+      "input": "GET /api/reviews/:id as viewer",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"757f49ce-0af5-4fbd-b9a2-4d182b2af21c\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-POST-/api/reviews/:id/decision",
+      "suite": "T4",
+      "input": "POST /api/reviews/:id/decision without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"a18deb57-76df-4c93-b3f9-2b86e891ec63\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-POST-/api/reviews/:id/decision",
+      "suite": "T4",
+      "input": "POST /api/reviews/:id/decision as admin",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"4c55ee68-511f-4863-b1fd-de121220ac75\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-POST-/api/reviews/:id/decision",
+      "suite": "T4",
+      "input": "POST /api/reviews/:id/decision as analyst",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"abb57b78-78b6-4c96-9d30-ba7a654c0fcd\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-POST-/api/reviews/:id/decision",
+      "suite": "T4",
+      "input": "POST /api/reviews/:id/decision as viewer",
+      "expected": "403",
+      "actual": "403",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"674b796b-25bd-449c-8634-3fd8327d4df7\"}}",
+      "pass": true
+    },
+    {
+      "id": "T5-structure",
+      "suite": "T5",
+      "input": "compare version 1 with version 2 after encrypting flow f1 and adding a cache",
+      "expected": "added cache; f1 encrypted false to true, authenticated false to true, protocol http to https",
+      "actual": "added cache; f1 changed protocol,encrypted,authenticated",
+      "evidence": "GET /compare",
+      "pass": true
+    },
+    {
+      "id": "T5-risk",
+      "suite": "T5",
+      "input": "same comparison, risk part",
+      "expected": "fewer threats, none added, severity deltas not positive",
+      "actual": "6 to 3 threats; removed 3; delta {\"threats\":-3,\"low\":0,\"medium\":0,\"high\":-1,\"critical\":-2}",
+      "evidence": "GET /compare",
+      "pass": true
+    },
+    {
+      "id": "T6-hash",
+      "suite": "T6",
+      "input": "export twice, then change one severity by hand",
+      "expected": "same hash twice; the hash no longer matches after the edit",
+      "actual": "hash d2ac705da0dfc13c…; tampered check false",
+      "evidence": "reportHashMatches",
+      "pass": true
+    },
+    {
+      "id": "T6-no-internals",
+      "suite": "T6",
+      "input": "the exported JSON as text",
+      "expected": "no UUIDs, e-mail addresses or credential words",
+      "actual": "none found",
+      "evidence": "4044 characters scanned",
+      "pass": true
+    },
+    {
+      "id": "TF-malformed",
+      "suite": "T-final",
+      "input": "fixtures/malformed.json",
+      "expected": "400 VALIDATION_FAILED with field paths, nothing stored",
+      "actual": "400 VALIDATION_FAILED",
+      "evidence": "details: [\"name: Too small: expected string to have >=1 characters\",\"components.0.id: Invalid string: must match pattern /^[A-Za-z0-9_-]+$/\",\"components.0.name: Invalid ",
+      "pass": true
+    },
+    {
+      "id": "TF-oversized-body",
+      "suite": "T-final",
+      "input": "a 400 KB request body",
+      "expected": "413 PAYLOAD_TOO_LARGE, nothing stored",
+      "actual": "413 PAYLOAD_TOO_LARGE",
+      "evidence": "size cap 256 KB",
+      "pass": true
+    },
+    {
+      "id": "TF-concurrent-submit",
+      "suite": "T-final",
+      "input": "5 simultaneous submits of the same version",
+      "expected": "one 201 and four 409",
+      "actual": "201,409,409,409,409",
+      "evidence": "reviews table holds one row for the version",
+      "pass": true
+    },
+    {
+      "id": "TF-restart",
+      "suite": "T-final",
+      "input": "start a second application on the same database and Redis",
+      "expected": "session, model, analysis and review survive; audit chain intact; the review can be decided",
+      "actual": "session ok; chain intact over 44 events; decision 200",
+      "evidence": "new createApp on the same stores",
+      "pass": true
+    }
+  ]
+}
