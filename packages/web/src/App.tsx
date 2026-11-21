@@ -9,6 +9,7 @@ import { Controls } from "./pages/Controls";
 import { Login } from "./pages/Login";
 import { ModelLayout } from "./pages/ModelLayout";
 import { ModelOverview } from "./pages/ModelOverview";
+import { ModelReports } from "./pages/ModelReports";
 import { ModelReview } from "./pages/ModelReview";
 import { Models } from "./pages/Models";
 import { Reviews } from "./pages/Reviews";
@@ -29,6 +30,7 @@ function AppRoutes() {
         <Route path="risk" element={<Risk />} />
         <Route path="controls" element={<Controls />} />
         <Route path="review" element={<ModelReview />} />
+        <Route path="reports" element={<ModelReports />} />
         <Route path="*" element={<Navigate to=".." relative="path" replace />} />
       </Route>
       <Route path="/reviews" element={<Reviews />} />

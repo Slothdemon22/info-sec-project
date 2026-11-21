@@ -16,6 +16,7 @@ export const MODEL_TABS: ReadonlyArray<{ value: string; path: string; label: str
   { value: "risk", path: "risk", label: "Risk" },
   { value: "controls", path: "controls", label: "Controls" },
   { value: "review", path: "review", label: "Review" },
+  { value: "reports", path: "reports", label: "Reports" },
 ];
 
 export function ModelLayout() {
