@@ -131,6 +131,14 @@ export async function listReviews(db: Db, status: ReviewStatus | undefined, limi
   return rows.map(toInfo);
 }
 
+export async function latestReviewForVersion(db: Db, versionId: string): Promise<ReviewInfo | null> {
+  const { rows } = await db.query<ReviewRow>(
+    `${REVIEW_SQL} WHERE r.model_version_id = $1 ORDER BY r.submitted_at DESC, r.id LIMIT 1`,
+    [versionId],
+  );
+  return rows[0] ? toInfo(rows[0]) : null;
+}
+
 export async function getReview(db: Db, id: string): Promise<ReviewInfo | null> {
   const { rows } = await db.query<ReviewRow>(`${REVIEW_SQL} WHERE r.id = $1`, [id]);
   return rows[0] ? toInfo(rows[0]) : null;

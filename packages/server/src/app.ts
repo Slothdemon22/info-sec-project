@@ -11,7 +11,9 @@ import { createAuthDeps, type AppOptions } from "./deps";
 import { dummyHash } from "./passwords";
 import { authRouter } from "./routes/auth";
 import { analysisRouter } from "./routes/analysis";
+import { auditRouter } from "./routes/audit";
 import { configRouter } from "./routes/config";
+import { reportsRouter } from "./routes/reports";
 import { modelsRouter } from "./routes/models";
 import { reviewsRouter } from "./routes/reviews";
 import { usersRouter } from "./routes/users";
@@ -53,10 +55,12 @@ export function createApp(db: Db, redis: Redis, options: AppOptions = {}): Expre
   app.use("/api/auth", authRouter(authDeps));
   app.use("/api/users", usersRouter(authDeps));
   app.use("/api/config", configRouter(authDeps));
+  app.use("/api/audit", auditRouter(authDeps));
   app.use("/api/models", modelsRouter(authDeps));
   app.use("/api", analysisRouter(authDeps));
   app.use("/api", versionsRouter(authDeps));
   app.use("/api", reviewsRouter(authDeps));
+  app.use("/api", reportsRouter(authDeps));
 
   // TODO(account 1): user admin, model, review and report routes. Protect each one with
   // `...requirePermission(authDeps, "<permission>")` from ./auth.
