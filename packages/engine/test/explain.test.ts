@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ArchitectureModelSchema } from "@policytwin/shared";
-import { DEFAULT_THRESHOLDS, RULES, RULE_GUIDANCE, describeSubject, explainModel, explainThreats, generateThreats } from "../src";
+import { DEFAULT_THRESHOLDS, RULESET_VERSION, RULES, RULE_GUIDANCE, describeSubject, explainModel, explainThreats, generateThreats } from "../src";
 import { build } from "./helpers";
 
 const fixture = (file: string) => ArchitectureModelSchema.parse(JSON.parse(readFileSync(join(__dirname, "../../../fixtures", file), "utf8")));
@@ -59,7 +59,7 @@ describe("explainModel", () => {
     const e = explainModel(fixture("adverse-unencrypted-pii.json")).find((x) => x.ruleId === "STRIDE-ID-001");
     expect(e?.evidenceChain.map((s) => s.kind).slice(0, 4)).toEqual(["element", "rule", "score", "threshold"]);
     expect(e?.evidenceChain[0]?.text).toContain("Flow f1");
-    expect(e?.evidenceChain[1]?.text).toContain("Rule STRIDE-ID-001 (version 1.0.0) matched: A flow crosses a trust boundary without encryption.");
+    expect(e?.evidenceChain[1]?.text).toContain(`Rule STRIDE-ID-001 (version ${RULESET_VERSION}) matched: A flow crosses a trust boundary without encryption.`);
     expect(e?.evidenceChain[2]?.text).toBe("Likelihood 4 × impact 3 = 12 out of 25.");
     expect(e?.evidenceChain[3]?.text).toBe("With the thresholds medium 6, high 12 and critical 20, a score of 12 is high (high covers 12 to 19).");
   });

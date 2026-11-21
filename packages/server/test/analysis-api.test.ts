@@ -1,3 +1,4 @@
+import { RULESET_VERSION } from "@policytwin/engine";
 import request from "supertest";
 import type { Express } from "express";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -77,7 +78,7 @@ describe("running an analysis", () => {
   it("stores what is needed to reproduce the decision", async () => {
     const id = await newModel(missingBoundary, "evidence");
     const run = (await ann.post(`/api/models/${id}/analysis`, {})).body;
-    expect(run.rulesetVersion).toBe("1.0.0");
+    expect(run.rulesetVersion).toBe(RULESET_VERSION);
     expect(run.thresholds).toEqual({ medium: 6, high: 12, critical: 20 });
     expect(run.disabledRules).toEqual([]);
     expect(run.inputHash).toMatch(/^[0-9a-f]{64}$/);

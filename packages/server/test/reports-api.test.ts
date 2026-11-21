@@ -1,3 +1,4 @@
+import { RULESET_VERSION } from "@policytwin/engine";
 import request from "supertest";
 import type { Express } from "express";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -41,7 +42,7 @@ describe("json report", () => {
     expect(report).toMatchObject({ reportVersion: 1, model: { name: "Exported", version: 1, status: "draft" }, review: null });
     expect(report.model.components.length).toBe(3);
     expect(report.model.flows.length).toBe(2);
-    expect(report.analysis.rulesetVersion).toBe("1.0.0");
+    expect(report.analysis.rulesetVersion).toBe(RULESET_VERSION);
     expect(report.analysis.thresholds).toEqual({ medium: 6, high: 12, critical: 20 });
     expect(report.analysis.summary.threats).toBe(report.analysis.threats.length);
     expect(report.analysis.issues.length).toBeGreaterThan(0);

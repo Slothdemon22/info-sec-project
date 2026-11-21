@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 15/15 · A2 12/15 · A3 0/15 · A4 0/15 · Total 27/60
+Progress: A1 15/15 · A2 13/15 · A3 0/15 · A4 0/15 · Total 28/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -49,7 +49,7 @@ Owner paths: `packages/engine`, `fixtures/`
 - [x] 10. `feat(controls):` config-driven conflict rules
 - [x] 11. `feat(explain):` reason strings, evidence chain, recommended actions
 - [x] 12. `feat(diff):` property-level version comparison with risk delta
-- [ ] 13. `feat(engine):` ruleset manifest and hash for reproducible decisions
+- [x] 13. `feat(engine):` ruleset manifest and hash for reproducible decisions
 - [ ] 14. `test(engine):` edge-case tests, 90%+ coverage, decision-latency benchmark
 - [ ] 15. `docs(engine):` rule catalogue and false-positive/negative analysis
 
@@ -133,3 +133,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 2 | 10 | Conflict rules are now data (5 defaults, validated custom lists with path-only errors and safe fallback), findAllConflicts, and a check for controls that contradict the model's own flows, 444 tests passing |
 | 2026-11-28 | 2 | 11 | Every threat now explains itself: facts about the element, matched rule and version, score working, threshold band, residual effect, plain-language risk, concrete actions and references; guidance covers all 16 rules, 461 tests passing |
 | 2026-11-28 | 2 | 12 | diffModels now reports boundaries and property-level changes (old and new value, set-based control changes, null for missing fields) while keeping the old fields; riskDelta compares findings by rule and element with verdict improved, worse, mixed or unchanged, 481 tests passing |
+| 2026-11-28 | 2 | 13 | Rule set 1.1.0 manifest (rules plus every parameter and control effect), canonical SHA-256 hash and short id, golden record with per-fixture behaviour fingerprints that fails until the version is bumped when a rule changes, server tests use the engine's version, 496 tests passing |

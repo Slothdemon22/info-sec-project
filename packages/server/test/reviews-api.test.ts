@@ -1,3 +1,4 @@
+import { RULESET_VERSION } from "@policytwin/engine";
 import request from "supertest";
 import type { Express } from "express";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -224,7 +225,7 @@ describe("reading reviews", () => {
     const review = (await submit(ann, id)).body;
     const res = await viewer.get(`/api/reviews/${review.id}`);
     expect(res.status).toBe(200);
-    expect(res.body.analysis).toMatchObject({ rulesetVersion: "1.0.0" });
+    expect(res.body.analysis).toMatchObject({ rulesetVersion: RULESET_VERSION });
     expect(res.body.analysis.inputHash).toMatch(/^[0-9a-f]{64}$/);
     expect(res.body.analysis.summary.threats).toBeGreaterThan(0);
     expect((await viewer.get("/api/reviews/00000000-0000-4000-8000-000000000000")).status).toBe(404);

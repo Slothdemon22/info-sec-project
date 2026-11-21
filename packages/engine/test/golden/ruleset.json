@@ -1,0 +1,16 @@
+{
+  "version": "1.1.0",
+  "hash": "37f7d8983382ed1a12ea6f1da818c33f8b28f2bf25b843fc1da7c5867d1e8197",
+  "behaviour": {
+    "adverse-dangling.json": "dfee20386544a6c7",
+    "adverse-exposed-datastore.json": "10be854b747cb2ec",
+    "adverse-no-authentication.json": "53d8ba00a8d461eb",
+    "adverse-unencrypted-pii.json": "79999df96a869469",
+    "adverse-weak-process.json": "b1ccf07ceece7489",
+    "conflicting-controls.json": "31f5200dbbd61434",
+    "good-architecture.json": "088d74ea76379c25",
+    "good-iot.json": "088d74ea76379c25",
+    "good-microservices.json": "088d74ea76379c25",
+    "missing-boundary.json": "9ad5f7a682c07718"
+  }
+}

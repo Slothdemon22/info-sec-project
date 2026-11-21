@@ -4,5 +4,6 @@ export * from "./risk";
 export * from "./residual";
 export * from "./catalogue";
 export * from "./explain";
+export * from "./manifest";
 export * from "./controls";
 export * from "./diff";

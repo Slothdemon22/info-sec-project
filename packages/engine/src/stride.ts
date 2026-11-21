@@ -1,6 +1,11 @@
 import type { ArchitectureModel, Component, DataFlow, StrideCategory, Threat } from "@policytwin/shared";
 
-export const RULESET_VERSION = "1.0.0";
+/**
+ * The version of the whole rule set. Bump it whenever a rule, a parameter list, an impact table or
+ * a control effect changes: the golden test in test/golden fails until you do, so a stored result
+ * can always be tied to the exact rules that produced it.
+ */
+export const RULESET_VERSION = "1.1.0";
 
 type Classification = Component["classification"];
 type Level = Threat["likelihood"];
