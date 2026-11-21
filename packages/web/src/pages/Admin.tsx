@@ -1,35 +1,24 @@
-import { Alert, NumberInput, Paper, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
-import { DEFAULT_THRESHOLDS } from "@policytwin/engine";
+import { Tabs, Stack } from "@mantine/core";
+import { PageHeader } from "../components/ui";
+import { AdminAudit } from "./admin/AdminAudit";
+import { AdminSettings } from "./admin/AdminSettings";
+import { AdminUsers } from "./admin/AdminUsers";
 
+/** Administrator screens. The server checks the permission on every request behind them. */
 export function Admin() {
   return (
     <Stack>
-      <Title order={3}>Admin &amp; audit</Title>
-      <Alert color="gray" title="Next phase">
-        Loads the hash-chained audit log and saves threshold changes through admin-only endpoints.
-        Every configuration change is itself recorded in the audit log.
-      </Alert>
-
-      <Paper withBorder p="md">
-        <Title order={5} mb="xs">Risk thresholds (read-only preview)</Title>
-        <SimpleGrid cols={{ base: 1, sm: 3 }}>
-          <NumberInput label="Medium ≥" value={DEFAULT_THRESHOLDS.medium} readOnly />
-          <NumberInput label="High ≥" value={DEFAULT_THRESHOLDS.high} readOnly />
-          <NumberInput label="Critical ≥" value={DEFAULT_THRESHOLDS.critical} readOnly />
-        </SimpleGrid>
-      </Paper>
-
-      <Paper withBorder p="md">
-        <Title order={5} mb="xs">Audit log</Title>
-        <Table>
-          <Table.Thead>
-            <Table.Tr><Table.Th>Time</Table.Th><Table.Th>Actor</Table.Th><Table.Th>Action</Table.Th><Table.Th>Outcome</Table.Th></Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            <Table.Tr><Table.Td colSpan={4}><Text size="sm" c="dimmed">No events loaded.</Text></Table.Td></Table.Tr>
-          </Table.Tbody>
-        </Table>
-      </Paper>
+      <PageHeader title="Admin & audit" subtitle="Who did what, how risk is scored, and who has access." />
+      <Tabs defaultValue="audit" keepMounted={false}>
+        <Tabs.List style={{ flexWrap: "nowrap", overflowX: "auto" }}>
+          <Tabs.Tab value="audit">Audit log</Tabs.Tab>
+          <Tabs.Tab value="settings">Risk settings</Tabs.Tab>
+          <Tabs.Tab value="users">Users</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="audit" pt="md"><AdminAudit /></Tabs.Panel>
+        <Tabs.Panel value="settings" pt="md"><AdminSettings /></Tabs.Panel>
+        <Tabs.Panel value="users" pt="md"><AdminUsers /></Tabs.Panel>
+      </Tabs>
     </Stack>
   );
 }
