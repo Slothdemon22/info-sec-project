@@ -1,5 +1,6 @@
 import type { Db } from "./db";
 import { buildAuthConfig, type AuthDeps } from "./auth";
+import type { ErrorLogger } from "./errors";
 import { createSessionStore, DEFAULT_SESSION_OPTIONS, type Redis } from "./redis";
 
 export interface AppOptions {
@@ -13,6 +14,12 @@ export interface AppOptions {
   loginUserLimit?: number;
   /** Rate-limit window in seconds (default 900 = 15 minutes). */
   loginWindowSeconds?: number;
+  /** Requests of any kind per client IP per API window (default 600). */
+  apiIpLimit?: number;
+  /** API rate-limit window in seconds (default 60). */
+  apiWindowSeconds?: number;
+  /** Receives server-side error details (never sent to clients). Defaults to a JSON line on stderr. */
+  logError?: ErrorLogger;
   /** Prefix for rate-limit keys in Redis. Tests use a unique one per run. */
   redisPrefix?: string;
   /** Extra allowed browser origins. Defaults to the comma-separated ALLOWED_ORIGINS variable. */
@@ -40,6 +47,7 @@ export function createAuthDeps(db: Db, redis: Redis, options: AppOptions = {}): 
       userLimit: options.loginUserLimit ?? 5,
       windowSeconds: options.loginWindowSeconds ?? 900,
     },
+    apiLimits: { ipLimit: options.apiIpLimit ?? 600, windowSeconds: options.apiWindowSeconds ?? 60 },
     keyPrefix: options.redisPrefix ?? "",
     allowedOrigins: options.allowedOrigins ?? originsFromEnv(),
   };

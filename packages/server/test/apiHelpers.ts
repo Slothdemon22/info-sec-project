@@ -14,6 +14,7 @@ export function makeApp(t: TestDb, options: AppOptions = {}): Express {
     redisPrefix: `${t.prefix}-${Math.random().toString(36).slice(2, 8)}-`,
     loginIpLimit: 100_000,
     loginUserLimit: 1000,
+    apiIpLimit: 1_000_000,
     ...options,
   });
 }

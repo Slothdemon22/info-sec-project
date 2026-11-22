@@ -34,6 +34,13 @@ commonly used by other local containers; change `DB_PORT` / `REDIS_PORT` and the
 if needed. Redis holds server-side sessions (opaque cookie id, 30 min sliding expiry) and
 rate-limit counters; Postgres holds application data and the audit log.
 
+## First sign-in and API
+
+On first start, if no users exist, the server creates an administrator from
+`BOOTSTRAP_ADMIN_USERNAME` and `BOOTSTRAP_ADMIN_PASSWORD` in `.env` (there is no default password;
+it must pass the password policy). Every endpoint, permission, error code and an example session
+are documented in [docs/API.md](docs/API.md).
+
 ## Database migrations
 
 SQL files live in `packages/server/migrations/` as `NNN_name.sql` (contiguous from 001). Each is

@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 14/15 · A2 0/15 · A3 0/15 · A4 0/15 · Total 14/60
+Progress: A1 15/15 · A2 0/15 · A3 0/15 · A4 0/15 · Total 15/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -31,7 +31,7 @@ Owner paths: `packages/server`, `docker-compose.yml`, `.env.example`
 - [x] 12. `feat(review):` review state machine (submit, approve, reject) with confirmation
 - [x] 13. `feat(config):` admin threshold and rule config endpoints, each change audited
 - [x] 14. `feat(report):` sanitized report export, audit-log read and chain-verify endpoints
-- [ ] 15. `chore(api):` error-code hardening, request IDs, graceful shutdown, API docs
+- [x] 15. `chore(api):` error-code hardening, request IDs, graceful shutdown, API docs
 
 ## Account 2: security engine and fixtures (~25%)
 
@@ -120,3 +120,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 1 | 12 | Submit (needs fresh analysis and confirmation) and approve/reject (admin only, comment on reject, four-eyes rule) as race-safe state machine, review list and detail, audited, 211 tests passing |
 | 2026-11-28 | 1 | 13 | Read settings (all roles), admin-only threshold and disabled-rule updates with strict validation, race-safe, audit with old and new value, effect on new runs only, 223 tests passing |
 | 2026-11-28 | 1 | 14 | Sanitized JSON and Markdown report with evidence links and recomputable content hash, admin-only audit list with filters and paging, hash-chain verify endpoint that detects edits and deletions, 249 tests passing |
+| 2026-11-28 | 1 | 15 | Stable error mapping (4xx stay 4xx, faults are generic 500), server-only request ids, no-store, OPTIONS hidden, general API rate limit, audit not floodable, graceful shutdown, docs/API.md, 269 tests passing |

@@ -3,6 +3,7 @@ import { ensureBootstrapAdmin } from "./bootstrap";
 import { migrate, openDb } from "./db";
 import { loadEnv } from "./env";
 import { openRedis } from "./redis";
+import { createShutdown } from "./shutdown";
 
 loadEnv();
 const db = openDb();
@@ -17,6 +18,22 @@ const redis = await openRedis();
 const port = Number(process.env.PORT ?? 3000);
 
 // Bind to localhost only: this is a local demonstration system.
-createApp(db, redis).listen(port, "127.0.0.1", () => {
+const server = createApp(db, redis).listen(port, "127.0.0.1", () => {
   console.log(`PolicyTwin API listening on http://127.0.0.1:${port}`);
+});
+
+const shutdown = createShutdown(server, [
+  { name: "database", close: () => db.end() },
+  { name: "redis", close: async () => void (await redis.quit()) },
+]);
+const stop = (reason: string, code = 0) => void shutdown(reason).then((ok) => process.exit(ok ? code : 1));
+
+process.once("SIGINT", () => stop("SIGINT"));
+process.once("SIGTERM", () => stop("SIGTERM"));
+process.on("unhandledRejection", (reason) => {
+  console.error("Unhandled rejection:", reason instanceof Error ? `${reason.name}: ${reason.message}` : "unknown");
+});
+process.on("uncaughtException", (err) => {
+  console.error("Uncaught exception:", `${err.name}: ${err.message}`);
+  stop("uncaughtException", 1);
 });

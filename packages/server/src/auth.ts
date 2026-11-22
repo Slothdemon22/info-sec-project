@@ -22,12 +22,19 @@ export interface LoginLimits {
   windowSeconds: number;
 }
 
+export interface ApiLimits {
+  /** Requests of any kind allowed per client IP in one window. */
+  ipLimit: number;
+  windowSeconds: number;
+}
+
 export interface AuthDeps {
   db: Db;
   redis: Redis;
   sessions: SessionStore;
   config: AuthConfig;
   limits: LoginLimits;
+  apiLimits: ApiLimits;
   /** Prefix for rate-limit keys, so test runs never share counters. */
   keyPrefix: string;
   /** Extra browser origins (besides the request's own host) allowed to make state-changing calls. */
