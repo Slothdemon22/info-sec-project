@@ -34,7 +34,8 @@
     "serve": "node scripts/serve-web.mjs",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "admin:reset": "tsx scripts/reset-password.ts",
-    "evidence": "tsx scripts/collect-evidence.ts"
+    "evidence": "tsx scripts/collect-evidence.ts",
+    "screenshots": "tsx scripts/take-screenshots.ts"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",
