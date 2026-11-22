@@ -6,5 +6,7 @@ export * from "./catalogue";
 export * from "./explain";
 export * from "./manifest";
 export * from "./analyze";
+export * from "./evaluate";
+export * from "./docs";
 export * from "./controls";
 export * from "./diff";

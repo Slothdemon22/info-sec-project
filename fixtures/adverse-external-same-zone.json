@@ -1,0 +1,15 @@
+{
+  "name": "Shop-floor kiosk (unauthenticated external sender)",
+  "boundaries": [
+    { "id": "lan", "name": "Shop-floor network" }
+  ],
+  "components": [
+    { "id": "kiosk", "name": "Self-service kiosk", "type": "external", "boundaryId": "lan", "classification": "internal", "controls": [] },
+    { "id": "app", "name": "Order app", "type": "process", "boundaryId": "lan", "classification": "internal", "controls": ["least-privilege", "audit-logging"] },
+    { "id": "db", "name": "Order database", "type": "datastore", "boundaryId": "lan", "classification": "internal", "controls": ["least-privilege", "integrity-checks"] }
+  ],
+  "flows": [
+    { "id": "f1", "from": "kiosk", "to": "app", "label": "Kiosk orders", "protocol": "https", "encrypted": true, "authenticated": false, "classification": "internal" },
+    { "id": "f2", "from": "app", "to": "db", "label": "Order storage", "protocol": "tls", "encrypted": true, "authenticated": true, "classification": "internal" }
+  ]
+}

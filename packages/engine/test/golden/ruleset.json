@@ -4,6 +4,8 @@
   "behaviour": {
     "adverse-dangling.json": "dfee20386544a6c7",
     "adverse-exposed-datastore.json": "10be854b747cb2ec",
+    "adverse-external-same-zone.json": "be7907bcc75a57b6",
+    "adverse-hub-datastore.json": "5510c5b8e9a5d6b4",
     "adverse-no-authentication.json": "53d8ba00a8d461eb",
     "adverse-unencrypted-pii.json": "79999df96a869469",
     "adverse-weak-process.json": "b1ccf07ceece7489",

@@ -1,0 +1,15 @@
+{
+  "_about": "Hand-written ground truth: for each fixture, the problems a careful security reviewer would report, as '<STRIDE letter> <element id>'. S spoofing, T tampering, R repudiation, ID information disclosure, D denial of service, E elevation of privilege. Written from the diagrams, not from what the engine outputs, so differences are real false positives and false negatives.",
+  "good-architecture.json": [],
+  "good-microservices.json": [],
+  "good-iot.json": [],
+  "missing-boundary.json": ["ID f1", "T f1", "S f1", "ID f2", "T f2", "S f2", "E web", "D web", "ID db", "T db"],
+  "conflicting-controls.json": ["E api", "ID logs"],
+  "adverse-unencrypted-pii.json": ["ID f1", "T f1", "ID f2", "D api", "ID db"],
+  "adverse-no-authentication.json": ["S f1", "S f2", "S f3"],
+  "adverse-exposed-datastore.json": ["E f1", "R f1", "ID db", "T db", "ID cache"],
+  "adverse-weak-process.json": ["D api", "R api", "E api", "E worker"],
+  "adverse-dangling.json": [],
+  "adverse-hub-datastore.json": ["D shared-db"],
+  "adverse-external-same-zone.json": ["S f1"]
+}

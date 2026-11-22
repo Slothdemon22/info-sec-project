@@ -10,6 +10,8 @@
   },
   "scripts": {
     "golden": "tsx scripts/update-golden.ts",
-    "benchmark": "tsx scripts/benchmark.ts"
+    "benchmark": "tsx scripts/benchmark.ts",
+    "docs": "tsx scripts/gen-docs.ts",
+    "evaluate": "tsx scripts/evaluate.ts"
   }
 }

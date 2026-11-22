@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 15/15 · A2 14/15 · A3 0/15 · A4 0/15 · Total 29/60
+Progress: A1 15/15 · A2 15/15 · A3 0/15 · A4 0/15 · Total 30/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -51,7 +51,7 @@ Owner paths: `packages/engine`, `fixtures/`
 - [x] 12. `feat(diff):` property-level version comparison with risk delta
 - [x] 13. `feat(engine):` ruleset manifest and hash for reproducible decisions
 - [x] 14. `test(engine):` edge-case tests, 90%+ coverage, decision-latency benchmark
-- [ ] 15. `docs(engine):` rule catalogue and false-positive/negative analysis
+- [x] 15. `docs(engine):` rule catalogue and false-positive/negative analysis
 
 ## Account 3: frontend, reporting, integration (~25%)
 
@@ -135,3 +135,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 2 | 12 | diffModels now reports boundaries and property-level changes (old and new value, set-based control changes, null for missing fields) while keeping the old fields; riskDelta compares findings by rule and element with verdict improved, worse, mixed or unchanged, 481 tests passing |
 | 2026-11-28 | 2 | 13 | Rule set 1.1.0 manifest (rules plus every parameter and control effect), canonical SHA-256 hash and short id, golden record with per-fixture behaviour fingerprints that fails until the version is bumped when a rule changes, server tests use the engine's version, 496 tests passing |
 | 2026-11-28 | 2 | 14 | analyzeModel pipeline, seeded property tests over 150 random models (determinism, bounds, safer design never adds findings), edge cases, latency budgets, benchmark script, enforced 90 percent coverage (100 lines, 95 branches), 527 tests passing |
+| 2026-11-28 | 2 | 15 | Generated rule catalogue (kept current by a test), hand-written ground truth for 12 fixtures, evaluator measuring false positives and negatives (precision 93.8 percent, recall 96.8 percent, no warnings on sound models, every rule exercised), error analysis and decision latency in docs/engine, two new fixtures, 551 tests passing |

@@ -123,7 +123,7 @@ describe("golden record (reproducibility guard)", () => {
       return parsed.success ? [{ file, model: parsed.data }] : [];
     });
     const now = await behaviourFingerprints(models);
-    expect(Object.keys(now).sort(), `The set of fixtures changed. ${HOW}`).toEqual(Object.keys(GOLDEN.behaviour).sort());
+    expect(Object.keys(now).sort(), "The set of fixtures changed. Regenerate the golden record with `npm run golden -w @policytwin/engine` (adding or removing a fixture needs no version bump).").toEqual(Object.keys(GOLDEN.behaviour).sort());
     for (const [file, fingerprint] of Object.entries(now)) {
       expect(fingerprint, `Rule behaviour on ${file} changed but the version stayed ${RULESET_VERSION}. ${HOW}`).toBe(GOLDEN.behaviour[file]);
     }

@@ -1,0 +1,19 @@
+{
+  "name": "Shared database (single point of failure)",
+  "boundaries": [
+    { "id": "internal", "name": "Internal network" }
+  ],
+  "components": [
+    { "id": "orders", "name": "Orders service", "type": "process", "boundaryId": "internal", "classification": "internal", "controls": ["least-privilege"] },
+    { "id": "billing", "name": "Billing service", "type": "process", "boundaryId": "internal", "classification": "internal", "controls": ["least-privilege"] },
+    { "id": "shipping", "name": "Shipping service", "type": "process", "boundaryId": "internal", "classification": "internal", "controls": ["least-privilege"] },
+    { "id": "reporting", "name": "Reporting service", "type": "process", "boundaryId": "internal", "classification": "internal", "controls": ["least-privilege"] },
+    { "id": "shared-db", "name": "Shared database", "type": "datastore", "boundaryId": "internal", "classification": "internal", "controls": ["least-privilege", "integrity-checks", "encryption-at-rest"] }
+  ],
+  "flows": [
+    { "id": "f1", "from": "orders", "to": "shared-db", "label": "Orders", "protocol": "tls", "encrypted": true, "authenticated": true, "classification": "internal" },
+    { "id": "f2", "from": "billing", "to": "shared-db", "label": "Invoices", "protocol": "tls", "encrypted": true, "authenticated": true, "classification": "internal" },
+    { "id": "f3", "from": "shipping", "to": "shared-db", "label": "Shipments", "protocol": "tls", "encrypted": true, "authenticated": true, "classification": "internal" },
+    { "id": "f4", "from": "reporting", "to": "shared-db", "label": "Report data", "protocol": "tls", "encrypted": true, "authenticated": true, "classification": "internal" }
+  ]
+}
