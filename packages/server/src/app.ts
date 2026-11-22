@@ -89,7 +89,6 @@ export function createApp(db: Db, redis: Redis, options: AppOptions = {}): Expre
   });
 
   // Express identifies error handlers by their 4-argument signature, so `_next` must stay.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const onError: ErrorRequestHandler = async (err, req, res, _next) => {
     const requestId = requestIdOf(req);
     const code = classifyError(err);
