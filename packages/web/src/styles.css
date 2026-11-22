@@ -39,3 +39,19 @@ code,
 pre {
   font-family: var(--mantine-font-family-monospace);
 }
+
+/* The first thing a keyboard user can reach: a way past the navigation. Hidden until focused. */
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  z-index: 1000;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-text);
+  border: 2px solid var(--mantine-color-indigo-5);
+}
+.skip-link:focus {
+  top: 8px;
+}

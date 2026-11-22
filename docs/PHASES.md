@@ -7,7 +7,7 @@ describes the work, not the exact message.
 
 Branch names use each account's real GitHub username (not role names like `pat1/auth`).
 
-Progress: A1 15/15 · A2 15/15 · A3 14/15 · A4 0/15 · Total 44/60
+Progress: A1 15/15 · A2 15/15 · A3 15/15 · A4 0/15 · Total 45/60
 
 Local only so far: nothing has been pushed to GitHub yet.
 
@@ -71,7 +71,7 @@ Owner paths: `packages/web`
 - [x] 12. `feat(review):` workflow UI with role-based actions and confirmations
 - [x] 13. `feat(reports):` versioned reports, diff view, export download
 - [x] 14. `feat(admin):` audit viewer with chain verification, threshold editor, user management
-- [ ] 15. `feat(web):` accessibility pass, loading, error and empty states
+- [x] 15. `feat(web):` accessibility pass, loading, error and empty states
 
 ## Account 4: automation, security testing, packaging, QA (~20%)
 
@@ -150,3 +150,4 @@ Owner paths: `tests/`, `.github/`, `docs/`
 | 2026-11-28 | 3 | 12 | submit, decide, queue with confirmations |
 | 2026-11-28 | 3 | 13 | versioned reports, compare, download |
 | 2026-11-28 | 3 | 14 | audit viewer with verify, thresholds, users |
+| 2026-11-28 | 3 | 15 | skip link, titles, focus, announcer, name audit |
