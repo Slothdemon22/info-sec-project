@@ -7,6 +7,7 @@
 // With --app-only it skips steps 1 to 3 (used inside the app container, where the stores are other containers).
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { request } from "node:http";
 
 const appOnly = process.argv.includes("--app-only");
 const run = (cmd, args, opts = {}) => spawnSync(cmd, args, { stdio: "inherit", ...opts }).status === 0;
@@ -23,6 +24,28 @@ export function plan({ appOnly = false, hasEnv = false, seed = false, hasBuild =
   if (!hasBuild) steps.push("build web");
   steps.push("start api", "start web");
   return steps;
+}
+
+/** Resolves true once `url` answers 200, or false after `timeoutMs`. Used so "ready" is only said when it is true. */
+export function waitForHealth(url, timeoutMs = 60_000, intervalMs = 500) {
+  const deadline = Date.now() + timeoutMs;
+  const once = () =>
+    new Promise((ok) => {
+      const req = request(url, { timeout: 2000 }, (res) => {
+        res.resume();
+        ok(res.statusCode === 200);
+      });
+      req.on("error", () => ok(false));
+      req.on("timeout", () => { req.destroy(); ok(false); });
+      req.end();
+    });
+  return (async () => {
+    while (Date.now() < deadline) {
+      if (await once()) return true;
+      await new Promise((r) => setTimeout(r, intervalMs));
+    }
+    return false;
+  })();
 }
 
 function main() {
@@ -58,7 +81,11 @@ function main() {
   process.once("SIGTERM", stop);
   api.once("exit", (code) => { web.kill("SIGTERM"); process.exitCode ||= code ?? 0; });
   web.once("exit", () => api.kill("SIGTERM"));
-  console.log(`\nOpen http://${process.env.WEB_HOST ?? "127.0.0.1"}:${process.env.WEB_PORT ?? 5173}  (stop with Ctrl+C)`);
+  const webUrl = `http://${process.env.WEB_HOST ?? "127.0.0.1"}:${process.env.WEB_PORT ?? 5173}`;
+  void waitForHealth(`${webUrl}/api/health`).then((ready) => {
+    if (ready) console.log(`\nReady. Open ${webUrl}  (stop with Ctrl+C)`);
+    else console.error("\nThe API did not become healthy within 60 seconds. Check the messages above.");
+  });
   return null;
 }
 

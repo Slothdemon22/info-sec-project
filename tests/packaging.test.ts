@@ -10,7 +10,7 @@ import { buildEnv } from "../scripts/setup-env.mjs";
 // @ts-expect-error plain JavaScript helpers without types
 import { createFrontServer, safePath } from "../scripts/serve-web.mjs";
 // @ts-expect-error plain JavaScript helpers without types
-import { plan } from "../scripts/start.mjs";
+import { plan, waitForHealth } from "../scripts/start.mjs";
 import { createUser } from "../packages/server/src/users";
 import { createSessionStore } from "../packages/server/src/redis";
 import { makeApp, signInClient, PASSWORD } from "../packages/server/test/apiHelpers";
@@ -65,6 +65,21 @@ describe("start plan", () => {
     expect(plan({ hasEnv: true, hasBuild: true })).toEqual(["start databases", "migrate", "start api", "start web"]);
     expect(plan({ hasEnv: true, hasBuild: true, seed: true })).toContain("seed demo data");
     expect(plan({ appOnly: true, hasBuild: true })).toEqual(["start api", "start web"]);
+  });
+});
+
+describe("waiting for the API", () => {
+  it("says true once the address answers 200, even if it only starts answering later", async () => {
+    let up = false;
+    const s = createServer((_req, res) => { res.writeHead(up ? 200 : 503).end(); });
+    await new Promise<void>((ok) => s.listen(0, "127.0.0.1", ok));
+    const url = `http://127.0.0.1:${(s.address() as AddressInfo).port}/`;
+    setTimeout(() => { up = true; }, 300);
+    expect(await waitForHealth(url, 5000, 50)).toBe(true);
+    await new Promise((ok) => s.close(ok));
+  });
+  it("gives up with false when nothing answers in time", async () => {
+    expect(await waitForHealth("http://127.0.0.1:1/", 400, 50)).toBe(false);
   });
 });
 
