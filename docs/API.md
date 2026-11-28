@@ -29,7 +29,7 @@ Every error has the same shape. The message is generic on purpose; details are o
 
 | Code | Status | Meaning |
 |---|---|---|
-| `VALIDATION_FAILED` | 400 | Malformed or invalid input (bad JSON, bad field, bad encoding) |
+| `VALIDATION_FAILED` | 400 | Malformed or invalid input (bad JSON, bad field, bad encoding, or a NUL character in any text) |
 | `UNAUTHENTICATED` | 401 | No valid session, or a failed sign-in (always the same answer) |
 | `FORBIDDEN` | 403 | Signed in but not allowed, or failed CSRF/origin check |
 | `NOT_FOUND` | 404 | Unknown route, or unknown or malformed id |

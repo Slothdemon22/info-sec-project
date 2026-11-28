@@ -15,18 +15,48 @@ tests/            cross-package tests (T4, T6, T-final)
 docs/             threat table, ownership, evidence
 ```
 
-## Run
+## Quick start
+
+You need Node 22 or newer and Docker.
 
 ```bash
-cp .env.example .env        # then set a strong POSTGRES_PASSWORD and matching URLs
-docker compose up -d --wait # PostgreSQL 16 (127.0.0.1:5440) + Redis 7 (127.0.0.1:6380)
 npm install
-npm run migrate -w @policytwin/server   # apply database migrations (also runs on API start)
-npm run dev                 # API on 127.0.0.1:3000, UI on 127.0.0.1:5173
-npm test                    # uses an isolated schema in the policytwin_test database
-npm run typecheck
-npm run lint
+npm run start:all
 ```
+
+That one command creates `.env` with random passwords (if there is none), starts PostgreSQL and
+Redis in Docker, applies the migrations, builds the web app and starts everything. When it says
+"Ready", open <http://127.0.0.1:5173>. Sign in as `admin`; the password is `BOOTSTRAP_ADMIN_PASSWORD`
+in `.env`. To start with demo users and three demo models, run
+`SEED_PASSWORD='a long passphrase' npm run start:all`.
+
+Stopping, backups, recovery and running the app in Docker are in [docs/OPERATIONS.md](docs/OPERATIONS.md).
+
+## Developing
+
+```bash
+docker compose up -d --wait   # PostgreSQL 16 (127.0.0.1:5440) + Redis 7 (127.0.0.1:6380)
+npm run dev                   # API on 127.0.0.1:3000, UI on 127.0.0.1:5173 with live reload
+npm test                      # all tests, on an isolated database schema
+npm run test:e2e              # browser smoke test from sign-in to export (needs Chrome or Chromium)
+npm run typecheck && npm run lint
+npm run security:scan         # secret scan, static checks, dependency audit
+npm run evidence              # regenerate docs/evidence/RESULTS.md
+```
+
+## Documents
+
+| Read | For |
+|---|---|
+| [docs/report/FINAL-REPORT.md](docs/report/FINAL-REPORT.md) | What was built, with every claim tied to evidence, and screenshots |
+| [docs/evidence/RESULTS.md](docs/evidence/RESULTS.md) | Test results, accuracy, latency and coverage |
+| [docs/threat-table.md](docs/threat-table.md) and [docs/security/DATA-FLOW.md](docs/security/DATA-FLOW.md) | Threats to the system and the data flow |
+| [docs/API.md](docs/API.md) | Every endpoint, role and error code |
+| [docs/engine/RULES.md](docs/engine/RULES.md) and [docs/engine/EVALUATION.md](docs/engine/EVALUATION.md) | The 16 rules and how accurate they are |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Running, backing up and recovering |
+| [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) | What to check before a release |
+
+## Ports and services
 
 Requires Node 22+ (for `process.loadEnvFile`) and Docker. The server and database bind to
 localhost only. Host ports are 5440 (Postgres) and 6380 (Redis) because the default ports are
@@ -52,9 +82,10 @@ an applied file was changed.
 
 Never commit tokens or `.env` files. The `secrets/` folder and `*pat*.txt` are git-ignored.
 
-## Recovery
+## Recovery (short version)
 
 Data lives in the `policytwin_policytwin-pgdata` Docker volume and survives restarts
 (`docker compose restart db`). Redis persists to `policytwin_policytwin-redisdata`, so sessions
 also survive a restart; delete that volume to force everyone to log in again. To wipe everything and start clean:
-`docker compose down -v && docker compose up -d --wait`.
+`docker compose down -v && docker compose up -d --wait`. The full guide is [docs/OPERATIONS.md](docs/OPERATIONS.md).
+
