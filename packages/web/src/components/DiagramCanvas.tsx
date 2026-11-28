@@ -21,11 +21,11 @@ function canvasStyle(dark: boolean): StylesheetJson {
   const text = dark ? "#e6e6e6" : "#1f2937";
   const labelBg = dark ? "#1a1b1e" : "#ffffff";
   return [
-    { selector: "node", style: { label: "data(label)", color: text, "font-size": 12, "text-valign": "center", "background-color": DIAGRAM_COLOR.process, "text-wrap": "ellipsis", "text-max-width": "110px" } },
+    { selector: "node", style: { label: "data(label)", color: text, "font-size": 12, width: 44, height: 44, "text-valign": "bottom", "text-halign": "center", "text-margin-y": 6, "background-color": DIAGRAM_COLOR.process, "text-wrap": "wrap", "text-max-width": "120px" } },
     { selector: "node.datastore", style: { shape: "barrel", "background-color": DIAGRAM_COLOR.datastore } },
     { selector: "node.external", style: { shape: "round-rectangle", "background-color": DIAGRAM_COLOR.external } },
-    { selector: ".boundary", style: { shape: "round-rectangle", "background-opacity": 0.06, "background-color": DIAGRAM_COLOR.boundary, "border-style": "dashed", "border-color": DIAGRAM_COLOR.boundary, "border-width": 2, "text-valign": "top", "font-weight": "bold" } },
-    { selector: "edge", style: { label: "data(label)", color: text, "font-size": 10, width: 2, "line-color": DIAGRAM_COLOR.flowSecure, "target-arrow-color": DIAGRAM_COLOR.flowSecure, "target-arrow-shape": "triangle", "curve-style": "bezier", "text-background-color": labelBg, "text-background-opacity": 0.8, "text-background-padding": "2px" } },
+    { selector: ".boundary", style: { shape: "round-rectangle", "background-opacity": 0.06, "background-color": DIAGRAM_COLOR.boundary, "border-style": "dashed", "border-color": DIAGRAM_COLOR.boundary, "border-width": 2, "text-valign": "top", "text-margin-y": -6, "font-weight": "bold", padding: "28px" } },
+    { selector: "edge", style: { label: "data(label)", color: text, "font-size": 10, width: 2, "line-color": DIAGRAM_COLOR.flowSecure, "target-arrow-color": DIAGRAM_COLOR.flowSecure, "target-arrow-shape": "triangle", "curve-style": "bezier", "text-rotation": "autorotate", "text-margin-y": -8, "text-background-color": labelBg, "text-background-opacity": 0.8, "text-background-padding": "2px" } },
     { selector: "edge.insecure", style: { "line-color": DIAGRAM_COLOR.flowInsecure, "target-arrow-color": DIAGRAM_COLOR.flowInsecure, "line-style": "dashed" } },
     { selector: ":selected", style: { "border-width": 3, "border-color": DIAGRAM_COLOR.selected, "overlay-color": DIAGRAM_COLOR.selected, "overlay-opacity": 0.15 } },
   ] as StylesheetJson;
@@ -83,6 +83,12 @@ export function syncCanvas(cy: Core, model: ArchitectureModel): boolean {
   return structural;
 }
 
+/** Spread the elements out enough that labels, arrows and boundary boxes do not sit on top of each other. */
+const LAYOUT = (first: boolean) => ({
+  name: "cose" as const, animate: false, fit: first, padding: 40, randomize: first,
+  nodeRepulsion: () => 120_000, idealEdgeLength: () => 90, nodeOverlap: 30, componentSpacing: 70, gravity: 90, numIter: 1500,
+});
+
 export interface DiagramCanvasProps {
   model: ArchitectureModel;
   selected: Selection | null;
@@ -98,7 +104,7 @@ export function DiagramCanvas({ model, selected, onSelect, dark }: DiagramCanvas
 
   useEffect(() => {
     if (!container.current) return;
-    const cy = cytoscape({ container: container.current, style: canvasStyle(dark), wheelSensitivity: 0.3, boxSelectionEnabled: false });
+    const cy = cytoscape({ container: container.current, style: canvasStyle(dark), wheelSensitivity: 0.3, boxSelectionEnabled: false, minZoom: 0.3, maxZoom: 1.6 });
     cy.on("tap", (e) => {
       if (e.target === cy) return onSelectRef.current(null);
       onSelectRef.current(parseCanvasId(String(e.target.id())));
@@ -118,7 +124,7 @@ export function DiagramCanvas({ model, selected, onSelect, dark }: DiagramCanvas
     const cy = cyRef.current;
     if (!cy) return;
     const first = cy.elements().empty();
-    if (syncCanvas(cy, model)) cy.layout({ name: "cose", animate: false, fit: first, padding: 30 }).run();
+    if (syncCanvas(cy, model)) cy.layout(LAYOUT(first)).run();
   }, [model]);
 
   useEffect(() => {

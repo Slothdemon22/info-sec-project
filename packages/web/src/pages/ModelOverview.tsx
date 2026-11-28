@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { Alert, Badge, Button, Group, Modal, Paper, SimpleGrid, Stack, Text, TextInput, Title } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { validateModel } from "@policytwin/engine";
 import { friendlyMessage } from "../api";
 import { useApi } from "../api/context";
 import { useAuth } from "../auth";
-import { StatCard } from "../components/ui";
-import { formatWhen } from "../lib/format";
+import { SeverityBadge, StatCard } from "../components/ui";
+import { formatWhen, plural } from "../lib/format";
+import { useLatestAnalysis } from "../lib/useAnalysis";
 import { checkModelName } from "../lib/modelFile";
 import { useModelPage } from "./modelContext";
 
@@ -51,6 +53,37 @@ function RenameModal({ opened, onClose }: { opened: boolean; onClose: () => void
   );
 }
 
+/** Where the model stands on risk, with the way to the next step. Says nothing if the analysis cannot be read. */
+function AnalysisCard() {
+  const { model } = useModelPage();
+  const analysis = useLatestAnalysis(model);
+  const run = analysis.data;
+  if (analysis.loading && !run) return null;
+  if (!run && analysis.error != null) return null;
+  const base = `/models/${model.id}`;
+  return (
+    <Paper p="md">
+      <Group justify="space-between" mb="xs" wrap="wrap">
+        <Title order={4}>Risk</Title>
+        <Button component={Link} to={`${base}/threats`} size="xs" variant={run ? "default" : "filled"}>{run ? "See the threats" : "Run the analysis"}</Button>
+      </Group>
+      {!run ? (
+        <Text size="sm" c="dimmed">This version has not been analysed yet. The analysis finds the security weaknesses in the design and scores them.</Text>
+      ) : run.summary.threats === 0 ? (
+        <Alert color="teal" title="No threats found">None of the rules matched this version. {plural(run.summary.conflicts, "control conflict")} reported.</Alert>
+      ) : (
+        <Group gap="xs" wrap="wrap">
+          <Text size="sm">{plural(run.summary.threats, "threat")} found:</Text>
+          {(["critical", "high", "medium", "low"] as const).filter((s) => (run.summary.bySeverity[s] ?? 0) > 0).map((s) => (
+            <SeverityBadge key={s} severity={s} score={run.summary.bySeverity[s]} />
+          ))}
+          <Text size="sm" c="dimmed">Highest score {run.summary.maxScore} of 25.</Text>
+        </Group>
+      )}
+    </Paper>
+  );
+}
+
 /** The first tab of a model: what it contains and whether its structure is sound. */
 export function ModelOverview() {
   const { model } = useModelPage();
@@ -87,6 +120,8 @@ export function ModelOverview() {
           </Stack>
         )}
       </Paper>
+
+      <AnalysisCard />
 
       <Paper p="md">
         <Title order={4} mb="xs">Details</Title>

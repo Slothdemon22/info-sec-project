@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Alert, Button, Center, Paper, PasswordInput, Stack, Text, TextInput, Title } from "@mantine/core";
 import { ApiRequestError, friendlyMessage } from "../api";
 import { useAuth } from "../auth";
 import { FullPageLoader } from "../components/guards";
+import { documentTitle } from "../lib/pageTitle";
 import { safeReturnPath } from "../lib/returnPath";
 
 /** What a failed sign-in says. It is the same for a wrong password and an unknown user. */
@@ -21,6 +22,10 @@ export function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    document.title = documentTitle("/login");
+  }, []);
 
   const returnTo = safeReturnPath((location.state as { from?: unknown } | null)?.from);
 

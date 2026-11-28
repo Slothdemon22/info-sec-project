@@ -7,6 +7,7 @@ import { Admin } from "./pages/Admin";
 import { Catalogue } from "./pages/Catalogue";
 import { Controls } from "./pages/Controls";
 import { Login } from "./pages/Login";
+import { NotFound } from "./pages/NotFound";
 import { ModelLayout } from "./pages/ModelLayout";
 import { ModelOverview } from "./pages/ModelOverview";
 import { ModelReports } from "./pages/ModelReports";
@@ -36,7 +37,7 @@ function AppRoutes() {
       <Route path="/reviews" element={<Reviews />} />
       {/* The permission check here is a convenience: the server enforces it on every request. */}
       <Route path="/admin" element={<RequirePermission permission="audit:read"><Admin /></RequirePermission>} />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

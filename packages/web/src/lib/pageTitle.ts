@@ -11,14 +11,14 @@ const TITLES: ReadonlyArray<[RegExp, string]> = [
   [/^\/models\/[^/]+\/review/, "Review"],
   [/^\/models\/[^/]+\/reports/, "Reports"],
   [/^\/models\/[^/]+/, "Model overview"],
-  [/^\//, "Models"],
+  [/^\/$/, "Models"],
 ];
 
 export const APP_NAME = "PolicyTwin";
 
 export function titleFor(pathname: string): string {
   const hit = TITLES.find(([pattern]) => pattern.test(pathname));
-  return hit ? hit[1] : "Models";
+  return hit ? hit[1] : "Page not found";
 }
 
 export const documentTitle = (pathname: string): string => `${titleFor(pathname)} · ${APP_NAME}`;

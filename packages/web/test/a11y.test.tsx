@@ -45,7 +45,8 @@ describe("page titles", () => {
     for (const [tab, name] of [["diagram", "Diagram"], ["catalogue", "Catalogue"], ["threats", "Threats"], ["risk", "Risk"], ["controls", "Controls"], ["review", "Review"], ["reports", "Reports"]]) {
       expect(titleFor(`/models/abc/${tab}`)).toBe(name);
     }
-    expect(documentTitle("/risk-unknown")).toBe("Models · PolicyTwin");
+    expect(titleFor("/")).toBe("Models");
+    expect(documentTitle("/nowhere-at-all")).toBe("Page not found · PolicyTwin");
   });
 });
 

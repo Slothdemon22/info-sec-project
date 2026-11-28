@@ -34,6 +34,14 @@ async function fillAndSubmit(username: string, password: string) {
   fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 }
 
+describe("sign-in page title", () => {
+  it("names the page in the browser tab", async () => {
+    renderLogin({ me: null, login: "analyst" });
+    await screen.findByLabelText(/^username/i);
+    expect(document.title).toBe("Sign in · PolicyTwin");
+  });
+});
+
 describe("loginErrorMessage", () => {
   it("is the same for a wrong password and an unknown user", () => {
     expect(loginErrorMessage(new ApiRequestError("UNAUTHENTICATED", 401))).toBe("Sign-in failed. Check your username and password.");

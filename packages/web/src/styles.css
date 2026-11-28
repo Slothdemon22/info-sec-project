@@ -55,3 +55,16 @@ pre {
 .skip-link:focus {
   top: 8px;
 }
+
+/* Table headings and badges stay on one line, so a word never breaks in the middle ("Encrypte d") and a badge never turns into "MEDIUM ...". */
+.mantine-Table-th {
+  white-space: nowrap;
+}
+.mantine-Badge-root {
+  max-width: none;
+  overflow: visible;
+}
+.mantine-Badge-label {
+  overflow: visible;
+  text-overflow: clip;
+}

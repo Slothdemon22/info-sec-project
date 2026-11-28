@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="PolicyTwin">
+  <rect width="64" height="64" rx="14" fill="#4c6ef5"/>
+  <path d="M32 11 14 18v13c0 11 7.6 19.5 18 22 10.4-2.5 18-11 18-22V18z" fill="#fff"/>
+  <path d="M32 19v26c-6.6-2.3-11-8-11-14V23.5z" fill="#4c6ef5"/>
+</svg>
