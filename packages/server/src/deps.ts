@@ -22,6 +22,8 @@ export interface AppOptions {
   logError?: ErrorLogger;
   /** Prefix for rate-limit keys in Redis. Tests use a unique one per run. */
   redisPrefix?: string;
+  /** Number of proxies in front of the server, so the real client address is used for rate limits. Defaults to TRUST_PROXY, then none. */
+  trustProxy?: number | false;
   /** Extra allowed browser origins. Defaults to the comma-separated ALLOWED_ORIGINS variable. */
   allowedOrigins?: string[];
 }

@@ -17,6 +17,7 @@ import { auditRouter } from "./routes/audit";
 import { authRouter } from "./routes/auth";
 import { configRouter } from "./routes/config";
 import { modelsRouter } from "./routes/models";
+import { parseTrustProxy } from "./env";
 import { rejectNul } from "./http";
 import { reportsRouter } from "./routes/reports";
 import { reviewsRouter } from "./routes/reviews";
@@ -32,6 +33,7 @@ export function createApp(db: Db, redis: Redis, options: AppOptions = {}): Expre
 
   const app = express();
   app.disable("x-powered-by");
+  app.set("trust proxy", options.trustProxy ?? parseTrustProxy(process.env.TRUST_PROXY));
   app.disable("etag"); // responses are never cached, so validators only add noise
   app.use(helmet());
 
