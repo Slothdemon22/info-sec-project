@@ -23,3 +23,6 @@ tests/evidence/out/
 *.key
 id_rsa*
 id_ed25519*
+
+# Editor leftovers
+.viminfo

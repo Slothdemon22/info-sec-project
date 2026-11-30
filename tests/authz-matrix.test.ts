@@ -23,6 +23,8 @@ export const ENDPOINTS: Endpoint[] = [
   { method: "GET", path: "/api/health", need: "public" },
   { method: "GET", path: "/api/auth/config", need: "public" },
   { method: "GET", path: "/api/auth/me", need: "signed-in" },
+  { method: "PUT", path: "/api/auth/email", need: "signed-in", body: { email: null } },
+  { method: "POST", path: "/api/auth/email/test", need: "signed-in", body: {} },
   { method: "GET", path: "/api/auth/permissions", need: "signed-in" },
   { method: "POST", path: "/api/auth/password", need: "signed-in", body: {} },
   { method: "GET", path: "/api/users", need: "user:manage" },
