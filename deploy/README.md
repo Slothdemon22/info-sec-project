@@ -19,7 +19,7 @@ Visitor → Cloudflare (HTTPS, bot rules) → nginx on the server (HTTPS, Let's 
 
 ## The server's `.env`
 
-Kept on the server in `~/policytwin/.env`, owner-only, never in git. It holds:
+Kept on the server in `~/policytwin/.env`, owner-only, never in git. The app container reads it **when it starts** (`env_file` in the compose file), so a secret is never in the compose file, the image or the pipeline. To change one, edit the file on the server and run `docker compose up -d` in `~/policytwin`. It holds:
 
 | Variable | Meaning |
 |---|---|
@@ -36,6 +36,8 @@ Kept on the server in `~/policytwin/.env`, owner-only, never in git. It holds:
 build the image, push it to Docker Hub as `<user>/policytwin:sha-<commit>` and `:latest`, log in to the server
 over SSH, run `deploy/remote-update.sh` (pull, start, health check, remove old images, roll back if unhealthy),
 then check the public address. It does nothing until you switch it on.
+
+The GitHub secrets below are only for the pipeline itself (Docker Hub and SSH). The app's own secrets (Turnstile, Resend, passwords) stay in the server's `.env`.
 
 **Secrets** (repository Settings, Secrets and variables, Actions, tab *Secrets*):
 

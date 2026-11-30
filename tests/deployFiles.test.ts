@@ -25,6 +25,16 @@ describe("production compose file", () => {
     for (const setting of ["read_only: true", "no-new-privileges:true", "- ALL", 'COOKIE_SECURE: "true"', 'TRUST_PROXY: "1"', "mem_limit"]) expect(app, setting).toContain(setting);
   });
 
+  it("reads the app's secrets from the server's .env when the container starts, and keeps them out of the file", () => {
+    const app = compose.slice(compose.indexOf("  app:"), compose.indexOf("volumes:\n  pgdata"));
+    expect(app).toMatch(/env_file:\s*\n\s+- \.env/);
+    for (const name of ["TURNSTILE_SECRET_KEY", "TURNSTILE_SITE_KEY", "TURNSTILE_HOSTNAMES", "RESEND_API_KEY", "MAIL_FROM", "PUBLIC_URL", "BOOTSTRAP_ADMIN_PASSWORD", "ALLOWED_ORIGINS"]) {
+      expect(app, name).not.toMatch(new RegExp(`^\\s+${name}:`, "m"));
+    }
+    // The few values that are fixed or built from other values stay explicit, and win over anything in .env.
+    for (const fixed of ["NODE_ENV: production", 'COOKIE_SECURE: "true"', 'TRUST_PROXY: "1"', "DATABASE_URL: postgres://", "REDIS_URL: redis://"]) expect(app, fixed).toContain(fixed);
+  });
+
   it("keeps the data in named volumes, so a new version never touches it", () => {
     expect(compose).toMatch(/pgdata:\/var\/lib\/postgresql\/data/);
     expect(compose).toMatch(/redisdata:\/data/);
@@ -34,10 +44,14 @@ describe("production compose file", () => {
   it("is accepted by docker compose when docker is present", () => {
     const has = spawnSync("docker", ["compose", "version"], { stdio: "ignore" }).status === 0;
     if (!has) return;
-    const out = spawnSync("docker", ["compose", "-f", resolve(ROOT, "deploy/docker-compose.prod.yml"), "config", "-q"], {
-      env: { ...process.env, POSTGRES_PASSWORD: "x", REDIS_PASSWORD: "y", IMAGE_TAG: "t" }, encoding: "utf8",
-    });
+    // The file reads a .env beside it, so it is checked in a folder that has one.
+    const dir = mkdtempSync(join(tmpdir(), "compose-"));
+    writeFileSync(join(dir, "docker-compose.yml"), compose);
+    writeFileSync(join(dir, ".env"), "POSTGRES_PASSWORD=x\nREDIS_PASSWORD=y\nIMAGE_TAG=sha-abc1234\nTURNSTILE_SITE_KEY=site\n");
+    const out = spawnSync("docker", ["compose", "-f", join(dir, "docker-compose.yml"), "config"], { encoding: "utf8" });
     expect(out.status, out.stderr).toBe(0);
+    expect(out.stdout).toContain("TURNSTILE_SITE_KEY: site"); // read from .env
+    expect(out.stdout).toContain("COOKIE_SECURE: \"true\"");
   });
 });
 

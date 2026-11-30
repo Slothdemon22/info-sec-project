@@ -48,22 +48,19 @@ services:
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
+    # Secrets and settings are read from the .env file beside this one, when the container starts. They are
+    # never in this file, in the image, or in the pipeline: edit .env on the server and run `docker compose up -d`.
+    # That covers BOOTSTRAP_ADMIN_*, TURNSTILE_*, RESEND_API_KEY, MAIL_FROM, PUBLIC_URL and ALLOWED_ORIGINS.
+    env_file:
+      - .env
     environment:
+      # These are fixed for this setup, or built from other values in .env, so they are not left to chance.
       NODE_ENV: production
       DATABASE_URL: postgres://${POSTGRES_USER:-policytwin}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-policytwin}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       COOKIE_SECURE: "true"
       # One proxy (nginx) sits in front of the app. nginx sets the real visitor address itself (see nginx-policytwin.conf).
       TRUST_PROXY: "1"
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
-      BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:-admin}
-      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
-      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
-      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
-      TURNSTILE_HOSTNAMES: ${TURNSTILE_HOSTNAMES:-}
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
-      MAIL_FROM: ${MAIL_FROM:-}
-      PUBLIC_URL: ${PUBLIC_URL:-}
     ports:
       - "127.0.0.1:${WEB_PORT:-5173}:5173"
     read_only: true

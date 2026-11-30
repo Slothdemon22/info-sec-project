@@ -30,10 +30,13 @@ describe("email settings in the documents and the server files", () => {
   it("are in .env.example, the production compose file and the deploy guide, with no real key", () => {
     for (const name of ["RESEND_API_KEY", "MAIL_FROM", "PUBLIC_URL"]) {
       expect(read(".env.example"), name).toContain(`${name}=`);
-      expect(read("deploy/docker-compose.prod.yml"), name).toContain(`${name}: \${${name}:-}`);
       expect(read("deploy/README.md"), name).toContain(`\`${name}\``);
     }
     expect(read(".env.example")).not.toMatch(/re_[A-Za-z0-9_]{10,}/);
+    // The settings reach the app from the server's .env at start, not from the compose file.
+    const compose = read("deploy/docker-compose.prod.yml");
+    expect(compose).toMatch(/env_file:\s*\n\s+- \.env/);
+    for (const name of ["RESEND_API_KEY", "MAIL_FROM", "PUBLIC_URL", "TURNSTILE_SECRET_KEY"]) expect(compose, name).not.toMatch(new RegExp(`^\\s+${name}:`, "m"));
   });
   it("document every route the server added for email", () => {
     const api = read("docs/API.md");
