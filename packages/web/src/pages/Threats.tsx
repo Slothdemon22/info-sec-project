@@ -9,7 +9,9 @@ import type { AnalysisRun } from "../api/types";
 import { useAuth } from "../auth";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState, SeverityBadge, StatCard } from "../components/ui";
+import { threatsCsv, exportFilename } from "../lib/csv";
 import { formatWhen, plural } from "../lib/format";
+import { saveBlob } from "../lib/saveFile";
 import { NO_THREAT_FILTER, categoryLabel, filterThreats, threatRows, type ThreatFilter, type ThreatRow } from "../lib/threats";
 import { useAnalysedBody, useLatestAnalysis } from "../lib/useAnalysis";
 import { SEVERITY_LABEL } from "../theme";
@@ -153,6 +155,7 @@ export function Threats() {
               <NativeSelect label="Severity" value={filter.severity} onChange={(e) => setFilter({ ...filter, severity: e.currentTarget.value as ThreatFilter["severity"] })} data={[{ value: "", label: "Any" }, ...SEVERITIES.map((s) => ({ value: s, label: SEVERITY_LABEL[s] }))]} />
               <NativeSelect label="Category" value={filter.category} onChange={(e) => setFilter({ ...filter, category: e.currentTarget.value as ThreatFilter["category"] })} data={[{ value: "", label: "Any" }, ...STRIDE.map((c) => ({ value: c, label: categoryLabel(c) }))]} />
               <Button variant="subtle" disabled={filter.text === "" && filter.severity === "" && filter.category === ""} onClick={() => setFilter(NO_THREAT_FILTER)}>Clear filters</Button>
+              <Button variant="default" disabled={shown.length === 0} onClick={() => saveBlob(new Blob([threatsCsv(shown)], { type: "text/csv;charset=utf-8" }), exportFilename(model.name, "threats", analysis.version, "csv"))}>Download CSV</Button>
               <Text size="sm" c="dimmed" aria-live="polite" ml="auto">Showing {shown.length} of {rows.length}</Text>
             </Group>
             {rows.length === 0 ? (

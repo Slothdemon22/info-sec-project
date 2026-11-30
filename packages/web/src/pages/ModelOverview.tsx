@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Alert, Badge, Button, Group, Modal, Paper, SimpleGrid, Stack, Text, TextInput, Title } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { validateModel } from "@policytwin/engine";
@@ -9,7 +9,9 @@ import { useAuth } from "../auth";
 import { SeverityBadge, StatCard } from "../components/ui";
 import { formatWhen, plural } from "../lib/format";
 import { useLatestAnalysis } from "../lib/useAnalysis";
+import { exportFilename } from "../lib/csv";
 import { checkModelName } from "../lib/modelFile";
+import { saveBlob } from "../lib/saveFile";
 import { useModelPage } from "./modelContext";
 
 function RenameModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
@@ -46,6 +48,49 @@ function RenameModal({ opened, onClose }: { opened: boolean; onClose: () => void
           <Group justify="flex-end">
             <Button variant="default" onClick={onClose}>Cancel</Button>
             <Button type="submit" loading={busy} disabled={problem !== null || name.trim() === model.name}>Save</Button>
+          </Group>
+        </Stack>
+      </form>
+    </Modal>
+  );
+}
+
+function DuplicateModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
+  const { api } = useApi();
+  const navigate = useNavigate();
+  const { model } = useModelPage();
+  const [name, setName] = useState(`Copy of ${model.name}`.slice(0, 140));
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const problem = checkModelName(name);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (problem) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const copy = await api.models.create(name.trim(), model.body);
+      notifications.show({ message: "Copy created.", color: "teal" });
+      onClose();
+      navigate(`/models/${copy.id}`);
+    } catch (err) {
+      setError(friendlyMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal opened={opened} onClose={onClose} title="Duplicate model">
+      <form onSubmit={submit} noValidate>
+        <Stack>
+          {error && <Alert color="red" role="alert">{error}</Alert>}
+          <Text size="sm">Makes a new model that starts as a copy of the saved version. It has its own history and is not linked to this one.</Text>
+          <TextInput label="Name of the copy" value={name} onChange={(e) => setName(e.currentTarget.value)} error={problem} data-autofocus required maxLength={140} />
+          <Group justify="flex-end">
+            <Button variant="default" onClick={onClose}>Cancel</Button>
+            <Button type="submit" loading={busy} disabled={problem !== null}>Create copy</Button>
           </Group>
         </Stack>
       </form>
@@ -90,6 +135,10 @@ export function ModelOverview() {
   const { user } = useAuth();
   const { has } = useAuth();
   const [renaming, setRenaming] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
+  const canCopy = has("model:write");
+  const downloadModel = () =>
+    saveBlob(new Blob([`${JSON.stringify(model.body, null, 2)}\n`], { type: "application/json" }), exportFilename(model.name, "model", model.latestVersion, "json"));
   const issues = validateModel(model.body);
   const mayEdit = has("model:write") && (user?.role === "admin" || user?.username === model.owner);
 
@@ -105,7 +154,11 @@ export function ModelOverview() {
       <Paper p="md">
         <Group justify="space-between" mb="xs">
           <Title order={4}>Structure check</Title>
-          {mayEdit && <Button size="xs" variant="default" onClick={() => setRenaming(true)}>Rename</Button>}
+          <Group gap="xs">
+            <Button size="xs" variant="default" onClick={downloadModel}>Download JSON</Button>
+            {canCopy && <Button size="xs" variant="default" onClick={() => setDuplicating(true)}>Duplicate</Button>}
+            {mayEdit && <Button size="xs" variant="default" onClick={() => setRenaming(true)}>Rename</Button>}
+          </Group>
         </Group>
         {issues.length === 0 ? (
           <Alert color="teal" title="The model is well formed">No structural problems were found.</Alert>
@@ -132,6 +185,7 @@ export function ModelOverview() {
           <Text size="sm">Latest version: {model.latestVersion} ({model.latestStatus})</Text>
         </Stack>
       </Paper>
+      <DuplicateModal key={`d${String(duplicating)}`} opened={duplicating} onClose={() => setDuplicating(false)} />
       <RenameModal key={String(renaming)} opened={renaming} onClose={() => setRenaming(false)} />
     </Stack>
   );
