@@ -137,6 +137,22 @@ describe("sign-up page", () => {
   });
 });
 
+describe("bar above the sign-in and sign-up pages", () => {
+  it("shows the name and a link to each page when sign-up is possible", async () => {
+    renderRegister({ me: null, signupMode: "approval" });
+    const nav = await screen.findByRole("navigation", { name: "Account" });
+    const links = Array.from(nav.querySelectorAll("a")).map((a) => a.textContent);
+    expect(links).toEqual(["Sign in", "Get access"]);
+    expect(nav.querySelector("[aria-current=page]")?.textContent).toBe("Get access");
+  });
+
+  it("offers only the sign-in link when sign-up is off", async () => {
+    renderRegister({ me: null, signupMode: "off" }, "/login");
+    const nav = await screen.findByRole("navigation", { name: "Account" });
+    expect(Array.from(nav.querySelectorAll("a")).map((a) => a.textContent)).toEqual(["Sign in"]);
+  });
+});
+
 describe("sign-up with an access code", () => {
   const codeField = () => screen.getByLabelText(/^access code/i) as HTMLInputElement;
 

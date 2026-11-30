@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Alert, Anchor, Button, Center, Paper, PasswordInput, Stack, Text, TextInput, Title } from "@mantine/core";
 import { ApiRequestError, friendlyMessage } from "../api";
 import { useAuth } from "../auth";
+import { PublicHeader } from "../components/PublicHeader";
 import { BotCheck } from "../components/BotCheck";
 import { FullPageLoader } from "../components/guards";
 import { documentTitle } from "../lib/pageTitle";
@@ -62,7 +63,9 @@ export function Login() {
   }
 
   return (
-    <Center mih="100vh" p="md">
+    <>
+      <PublicHeader />
+      <Center mih="calc(100vh - 56px)" p="md">
       <Paper shadow="sm" p="xl" w={400} maw="100%" component="main">
         <form onSubmit={submit} noValidate>
           <Stack>
@@ -80,6 +83,7 @@ export function Login() {
           </Stack>
         </form>
       </Paper>
-    </Center>
+      </Center>
+    </>
   );
 }

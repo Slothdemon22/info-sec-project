@@ -4,6 +4,7 @@ import { Alert, Anchor, Button, Center, List, Paper, PasswordInput, Stack, Text,
 import { PASSWORD_ISSUE_TEXT, checkPassword } from "@policytwin/shared";
 import { ApiRequestError, friendlyMessage } from "../api";
 import { useAuth } from "../auth";
+import { PublicHeader } from "../components/PublicHeader";
 import { BotCheck } from "../components/BotCheck";
 import { FullPageLoader } from "../components/guards";
 import { checkEmail } from "../lib/email";
@@ -83,7 +84,9 @@ export function Register() {
   }
 
   return (
-    <Center mih="100vh" p="md">
+    <>
+      <PublicHeader />
+      <Center mih="calc(100vh - 56px)" p="md">
       <Paper shadow="sm" p="xl" w={440} maw="100%" component="main">
         {!signupEnabled ? (
           <Stack>
@@ -133,6 +136,7 @@ export function Register() {
           </form>
         )}
       </Paper>
-    </Center>
+      </Center>
+    </>
   );
 }
