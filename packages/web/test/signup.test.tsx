@@ -137,6 +137,73 @@ describe("sign-up page", () => {
   });
 });
 
+describe("sign-up with an access code", () => {
+  const codeField = () => screen.getByLabelText(/^access code/i) as HTMLInputElement;
+
+  it("asks for the code, requires it when the code is the only way in, and sends it", async () => {
+    const { auth } = renderRegister({ me: null, signupMode: "code" });
+    expect(await screen.findByText(/Enter the access code you were given/)).toBeTruthy();
+    await fill();
+    const button = () => screen.getByRole("button", { name: "Create my account" }) as HTMLButtonElement;
+    fireEvent.click(button());
+    expect(await screen.findByText("Enter the access code you were given.")).toBeTruthy(); // the field says so
+    expect(auth.register).not.toHaveBeenCalled();
+    fireEvent.change(codeField(), { target: { value: "  open-sesame-2026  " } });
+    fireEvent.click(button());
+    await waitFor(() => expect(auth.register).toHaveBeenCalledWith({ username: "kim.lee", password: GOOD, code: "open-sesame-2026" }));
+  });
+
+  it("signs the person in and sends them on when the code opens the account", async () => {
+    const fake = fakeAuthApi({ me: null, signupMode: "code" });
+    fake.auth.register.mockResolvedValue({ status: "active", username: "kim.lee", role: "viewer", csrfToken: "T", email: null, notifyEmail: true } as never);
+    let signedIn = false;
+    fake.auth.permissions.mockImplementation(async () => { signedIn = true; return { role: "viewer", permissions: ["model:read"] } as never; });
+    renderUi(
+      <AuthProvider api={fake.endpoints} client={new ApiClient()}>
+        <Routes><Route path="/register" element={<Register />} /><Route path="*" element={<p>home</p>} /></Routes>
+      </AuthProvider>,
+      "/register",
+    );
+    await fill();
+    fireEvent.change(codeField(), { target: { value: "open-sesame-2026" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create my account" }));
+    expect(await screen.findByText("home")).toBeTruthy();
+    expect(signedIn).toBe(true);
+    expect(screen.queryByText("Request sent")).toBeNull();
+  });
+
+  it("offers the code as an extra when an approval request is also possible, and asks for approval without one", async () => {
+    const { auth } = renderRegister({ me: null, signupMode: "both" });
+    await fill();
+    expect(screen.getByLabelText(/Access code \(optional\)/)).toBeTruthy();
+    expect(screen.getByText(/Leave empty to ask an administrator instead/)).toBeTruthy();
+    fireEvent.click(submit());
+    await waitFor(() => expect(auth.register).toHaveBeenCalledWith({ username: "kim.lee", password: GOOD }));
+    expect(await screen.findByText("Request sent")).toBeTruthy();
+  });
+
+  it("does not show a code field when only approval requests are possible", async () => {
+    renderRegister({ me: null, signupMode: "approval" });
+    await screen.findByLabelText(/^username/i);
+    expect(screen.queryByLabelText(/access code/i)).toBeNull();
+  });
+
+  it("says plainly when the code is wrong, and keeps the form", async () => {
+    const fake = renderRegister({ me: null, signupMode: "code" });
+    fake.auth.register.mockRejectedValue(new ApiRequestError("FORBIDDEN", 403, undefined, ["invalid_code"]));
+    await fill();
+    fireEvent.change(codeField(), { target: { value: "wrong-wrong-wrong" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create my account" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/access code is not right/);
+    expect(codeField().value).toBe("wrong-wrong-wrong");
+  });
+
+  it("explains the two code refusals in words", () => {
+    expect(registerErrorMessage(new ApiRequestError("FORBIDDEN", 403, undefined, ["invalid_code"]))).toMatch(/not right/);
+    expect(registerErrorMessage(new ApiRequestError("FORBIDDEN", 403, undefined, ["code_required"]))).toMatch(/Enter the access code/);
+  });
+});
+
 describe("sign-in page and sign-up", () => {
   it("offers the way to ask for an account only when sign-up is on", async () => {
     renderRegister({ me: null, signupEnabled: true }, "/login");

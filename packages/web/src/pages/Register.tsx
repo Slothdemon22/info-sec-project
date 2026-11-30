@@ -3,7 +3,6 @@ import { Link, Navigate } from "react-router-dom";
 import { Alert, Anchor, Button, Center, List, Paper, PasswordInput, Stack, Text, TextInput, Title } from "@mantine/core";
 import { PASSWORD_ISSUE_TEXT, checkPassword } from "@policytwin/shared";
 import { ApiRequestError, friendlyMessage } from "../api";
-import { useApi } from "../api/context";
 import { useAuth } from "../auth";
 import { BotCheck } from "../components/BotCheck";
 import { FullPageLoader } from "../components/guards";
@@ -17,6 +16,8 @@ export function registerErrorMessage(err: unknown): string {
   if (err instanceof ApiRequestError) {
     const bot = err.code === "FORBIDDEN" ? botCheckMessage(err.details) : null;
     if (bot) return bot;
+    if (err.code === "FORBIDDEN" && err.details.includes("invalid_code")) return "That access code is not right. Check it and try again.";
+    if (err.code === "FORBIDDEN" && err.details.includes("code_required")) return "Enter the access code you were given.";
     if (err.code === "CONFLICT" && err.details.some((d) => d.startsWith("username"))) return "That username is already taken. Choose another.";
     if (err.code === "CONFLICT" && err.details.some((d) => d.startsWith("email"))) return "That email address is already used by another account.";
     if (err.code === "RATE_LIMITED") return "Too many requests from this connection. Please try again later.";
@@ -27,12 +28,12 @@ export function registerErrorMessage(err: unknown): string {
 
 /** Ask for an account. It starts closed and read-only, and an administrator opens it. */
 export function Register() {
-  const { status, signupEnabled, botCheck } = useAuth();
-  const { api } = useApi();
+  const { status, signupEnabled, signupMode, botCheck, register } = useAuth();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [again, setAgain] = useState("");
   const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
   const [token, setToken] = useState<string | null>(null);
   const [resets, setResets] = useState(0);
   const [touched, setTouched] = useState(false);
@@ -52,7 +53,9 @@ export function Register() {
   const passwordProblem = issues.length > 0 ? issues.map((i) => PASSWORD_ISSUE_TEXT[i]).join(" ") : null;
   const matchProblem = again !== password ? "The two passwords are not the same." : null;
   const emailProblem = checkEmail(email);
-  const ready = !nameProblem && !passwordProblem && !matchProblem && !emailProblem && (botCheck.siteKey === null || token !== null);
+  const needsCode = signupMode === "code";
+  const codeProblem = needsCode && code.trim() === "" ? "Enter the access code you were given." : null;
+  const ready = !codeProblem && !nameProblem && !passwordProblem && !matchProblem && !emailProblem && (botCheck.siteKey === null || token !== null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -61,8 +64,13 @@ export function Register() {
     setBusy(true);
     setError(null);
     try {
-      await api.auth.register({ username, password, ...(email.trim() ? { email: email.trim() } : {}), ...(token ? { turnstileToken: token } : {}) });
-      setDone(true);
+      const result = await register({
+        username, password,
+        ...(email.trim() ? { email: email.trim() } : {}),
+        ...(code.trim() ? { code: code.trim() } : {}),
+        ...(token ? { turnstileToken: token } : {}),
+      });
+      if (result === "pending") setDone(true); // with a right code the person is signed in and this page sends them on
     } catch (err) {
       setError(registerErrorMessage(err));
       if (botCheck.siteKey) {
@@ -97,9 +105,18 @@ export function Register() {
             <Stack>
               <div>
                 <Title order={2}>Ask for an account</Title>
-                <Text c="dimmed" size="sm">It starts with read-only access, and an administrator has to approve it before you can sign in.</Text>
+                <Text c="dimmed" size="sm">
+                  {signupMode === "code"
+                    ? "Enter the access code you were given and your account opens straight away."
+                    : signupMode === "both"
+                      ? "With an access code your account opens straight away. Without one, an administrator has to approve it before you can sign in."
+                      : "It starts with read-only access, and an administrator has to approve it before you can sign in."}
+                </Text>
               </div>
               {error && <Alert color="red" role="alert">{error}</Alert>}
+              {(signupMode === "code" || signupMode === "both") && (
+                <TextInput label={signupMode === "both" ? "Access code (optional)" : "Access code"} description={signupMode === "both" ? "Leave empty to ask an administrator instead." : undefined} value={code} onChange={(e) => setCode(e.currentTarget.value)} error={touched ? codeProblem : null} autoComplete="off" required={signupMode === "code"} maxLength={128} />
+              )}
               <TextInput label="Username" value={username} onChange={(e) => setUsername(e.currentTarget.value)} error={touched ? nameProblem : null} autoComplete="username" autoFocus required maxLength={64} />
               <PasswordInput label="Password" value={password} onChange={(e) => setPassword(e.currentTarget.value)} error={touched ? passwordProblem : null} autoComplete="new-password" required maxLength={128} />
               {password.length > 0 && issues.length > 0 && (
@@ -110,7 +127,7 @@ export function Register() {
               <PasswordInput label="Password again" value={again} onChange={(e) => setAgain(e.currentTarget.value)} error={touched ? matchProblem : null} autoComplete="new-password" required maxLength={128} />
               <TextInput label="Email address (optional)" description="So you get an email when your account is approved, and about reviews." type="email" value={email} onChange={(e) => setEmail(e.currentTarget.value)} error={touched ? emailProblem : null} autoComplete="email" maxLength={254} />
               {botCheck.siteKey && <BotCheck siteKey={botCheck.siteKey} onToken={setToken} resetKey={resets} />}
-              <Button type="submit" loading={busy} disabled={!username.trim() || !password || (botCheck.siteKey !== null && token === null)}>Ask for an account</Button>
+              <Button type="submit" loading={busy} disabled={!username.trim() || !password || (botCheck.siteKey !== null && token === null)}>{code.trim() ? "Create my account" : signupMode === "code" ? "Create my account" : "Ask for an account"}</Button>
               <Text size="sm" ta="center">Already have one? <Anchor component={Link} to="/login">Sign in</Anchor></Text>
             </Stack>
           </form>

@@ -32,11 +32,11 @@ export const unauthenticated = () => new ApiRequestError("UNAUTHENTICATED", 401)
  * A fake server for the sign-in calls. `me` says who is signed in: a role, or null for nobody.
  * Every function is a spy, so tests can check what was called.
  */
-export function fakeAuthApi(options: { me?: Role | null | Error; login?: Role | Error; logout?: Error; siteKey?: string | null; emailEnabled?: boolean; email?: string | null; signupEnabled?: boolean } = {}) {
+export function fakeAuthApi(options: { me?: Role | null | Error; login?: Role | Error; logout?: Error; siteKey?: string | null; emailEnabled?: boolean; email?: string | null; signupEnabled?: boolean; signupMode?: "off" | "approval" | "code" | "both" } = {}) {
   const session = (role: Role) => ({ username: `${role}-user`, role, csrfToken: "TOKEN", email: options.email ?? null, notifyEmail: true });
   const me = options.me === undefined ? null : options.me;
   const auth = {
-    config: vi.fn(async () => ({ turnstileSiteKey: options.siteKey ?? null, emailEnabled: options.emailEnabled ?? false, signupEnabled: options.signupEnabled ?? false })),
+    config: vi.fn(async () => ({ turnstileSiteKey: options.siteKey ?? null, emailEnabled: options.emailEnabled ?? false, signupEnabled: options.signupEnabled ?? (options.signupMode !== undefined && options.signupMode !== "off"), signupMode: options.signupMode ?? (options.signupEnabled ? "approval" : "off") })),
     register: vi.fn(async () => ({ status: "pending" })),
     setEmail: vi.fn(async (change: { email?: string | null; notifyEmail?: boolean }) => ({ email: change.email ?? null, notifyEmail: change.notifyEmail ?? true })),
     testEmail: vi.fn(async () => ({ status: "sent" })),

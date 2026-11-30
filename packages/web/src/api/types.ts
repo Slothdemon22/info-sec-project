@@ -14,6 +14,9 @@ export interface Session {
   csrfToken: string;
 }
 
+/** `pending` when an administrator must approve; `active` when an access code opened the account and signed the person in. */
+export type RegisterResponse = { status: "pending" } | (Session & { status: "active" });
+
 export interface PermissionsResponse {
   role: Role;
   permissions: Permission[];

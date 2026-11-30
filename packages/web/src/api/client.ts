@@ -101,7 +101,7 @@ export class ApiClient {
     } catch {
       throw new ApiRequestError("INVALID_RESPONSE", res.status, res.headers.get("x-request-id") ?? undefined);
     }
-    if (path === "/api/auth/login" || path === "/api/auth/me") {
+    if (path === "/api/auth/login" || path === "/api/auth/me" || path === "/api/auth/register") {
       const token = (data as { csrfToken?: unknown } | null)?.csrfToken;
       if (typeof token === "string") this.csrf = token;
     }

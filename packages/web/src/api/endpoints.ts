@@ -2,7 +2,7 @@ import type { ArchitectureModel, Role, RiskThresholds } from "@policytwin/shared
 import { ApiClient } from "./client";
 import type {
   AnalysisRun, AnalysisRunSummary, AuditEventView, Comparison, ConfigResponse, ImportResponse, ModelDetail, ModelSummary,
-  PermissionsResponse, PublicUser, ReviewDetail, ReviewInfo, Session, VersionDetail, VersionInfo,
+  PermissionsResponse, PublicUser, RegisterResponse, ReviewDetail, ReviewInfo, Session, VersionDetail, VersionInfo,
 } from "./types";
 
 /** Owner: account 3. One typed function per server endpoint. Ids are always URL-encoded. */
@@ -19,13 +19,13 @@ export function createEndpoints(c: ApiClient) {
   return {
     auth: {
       /** What the sign-in page needs before anyone is signed in. Only public values. */
-      config: () => c.request<{ turnstileSiteKey: string | null; emailEnabled?: boolean; signupEnabled?: boolean }>("GET", "/api/auth/config"),
+      config: () => c.request<{ turnstileSiteKey: string | null; emailEnabled?: boolean; signupEnabled?: boolean; signupMode?: "off" | "approval" | "code" | "both" }>("GET", "/api/auth/config"),
       login: (username: string, password: string, turnstileToken?: string) =>
         c.request<Session>("POST", "/api/auth/login", turnstileToken ? { username, password, turnstileToken } : { username, password }),
       me: () => c.request<Session>("GET", "/api/auth/me"),
       /** Asks for an account. It starts closed and read-only until an administrator approves it. */
-      register: (input: { username: string; password: string; email?: string; turnstileToken?: string }) =>
-        c.request<{ status: string }>("POST", "/api/auth/register", input),
+      register: (input: { username: string; password: string; email?: string; code?: string; turnstileToken?: string }) =>
+        c.request<RegisterResponse>("POST", "/api/auth/register", input),
       /** Your own email address and whether you want notifications. `email: null` removes the address. */
       setEmail: (change: { email?: string | null; notifyEmail?: boolean }) =>
         c.request<{ email: string | null; notifyEmail: boolean }>("PUT", "/api/auth/email", change),

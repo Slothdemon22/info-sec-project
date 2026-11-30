@@ -32,6 +32,10 @@ export interface AuthState {
   emailEnabled: boolean;
   /** True when people may ask for an account themselves. */
   signupEnabled: boolean;
+  /** How: an approval request, an access code that opens the account at once, or either. */
+  signupMode: "off" | "approval" | "code" | "both";
+  /** Asks for an account. With a right access code the account is open and the person is signed in at once. */
+  register: (input: { username: string; password: string; email?: string; code?: string; turnstileToken?: string }) => Promise<"pending" | "active">;
   /** Saves the person's own address and notification choice, and updates what the screens show. */
   updateEmail: (change: { email?: string | null; notifyEmail?: boolean }) => Promise<void>;
   logout: () => Promise<void>;
@@ -54,7 +58,7 @@ export function AuthProvider({ children, api: apiProp, client: clientProp }: { c
   const [permissions, setPermissions] = useState<readonly Permission[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [emailEnabled, setEmailEnabled] = useState(false);
-  const [signupEnabled, setSignupEnabled] = useState(false);
+  const [signupMode, setSignupMode] = useState<"off" | "approval" | "code" | "both">("off");
   const [botCheck, setBotCheck] = useState<{ siteKey: string | null; ready: boolean }>({ siteKey: null, ready: false });
 
   const signedOut = useCallback((message: string | null) => {
@@ -108,7 +112,7 @@ export function AuthProvider({ children, api: apiProp, client: clientProp }: { c
         if (!cancelled) {
           setBotCheck({ siteKey: config.turnstileSiteKey, ready: true });
           setEmailEnabled(config.emailEnabled === true);
-          setSignupEnabled(config.signupEnabled === true);
+          setSignupMode(config.signupMode ?? (config.signupEnabled === true ? "approval" : "off"));
         }
       } catch {
         if (!cancelled) setBotCheck({ siteKey: null, ready: true });
@@ -128,7 +132,16 @@ export function AuthProvider({ children, api: apiProp, client: clientProp }: { c
       has: (permission) => permissions.includes(permission),
       botCheck,
       emailEnabled,
-      signupEnabled,
+      signupEnabled: signupMode !== "off",
+      signupMode,
+      async register(input) {
+        const result = await api.auth.register(input);
+        if (result.status === "active") {
+          await signedIn(result);
+          return "active";
+        }
+        return "pending";
+      },
       async updateEmail(change) {
         const saved = await api.auth.setEmail(change);
         setUser((u) => (u ? { ...u, email: saved.email, notifyEmail: saved.notifyEmail } : u));
@@ -148,7 +161,7 @@ export function AuthProvider({ children, api: apiProp, client: clientProp }: { c
       },
       clearNotice: () => setNotice(null),
     }),
-    [status, user, permissions, notice, botCheck, emailEnabled, signupEnabled, api, client, signedIn, signedOut],
+    [status, user, permissions, notice, botCheck, emailEnabled, signupMode, api, client, signedIn, signedOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
