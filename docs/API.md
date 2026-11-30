@@ -195,3 +195,24 @@ curl -s -b jar.txt -OJ 'http://127.0.0.1:3000/api/models/<MODEL_ID>/versions/1/r
 - Start: `docker compose up -d --wait`, then `npm run dev`. Migrations run on start; `npm run migrate -w @policytwin/server` runs them alone.
 - Stop: `Ctrl+C` or `SIGTERM`. The server stops taking requests, lets running ones finish (up to 5 seconds), then closes the database and Redis. After 10 seconds it exits anyway.
 - Restart: data lives in PostgreSQL and Redis volumes, so models, users, audit log and sessions survive a restart.
+
+## Email notifications
+
+Optional. Set `RESEND_API_KEY`, `MAIL_FROM` (on a domain verified in Resend) and `PUBLIC_URL` to switch it on; with none of them set no email is sent and nothing else changes. An email address is optional for every person and is never needed to sign in.
+
+| Method and path | Who | Description |
+|---|---|---|
+| `GET /api/auth/config` | anyone | `{ turnstileSiteKey, emailEnabled }`. Public values only |
+| `GET /api/auth/me` | signed in | Also returns `email` and `notifyEmail` |
+| `PUT /api/auth/email` | signed in | Body `{ email?: string \| null, notifyEmail?: boolean }`. Sets or removes your own address. `409` if another account has it |
+| `POST /api/auth/email/test` | signed in | Sends a test message to your saved address. Three per hour (`429` after that). `409` if you have no address or email is not set up |
+| `POST /api/users`, `PATCH /api/users/:id` | `user:manage` | Also accept `email` (and, for `PATCH`, `notifyEmail`) |
+
+What is sent, and to whom:
+
+| Event | Who is emailed |
+|---|---|
+| A version is submitted for review | Active administrators who have an address and notifications on, except the person who submitted it |
+| A review is approved or rejected | The person who submitted it and the model's owner (once if they are the same), except the person who decided |
+
+Each person gets their own message, so nobody sees another address. A message names the model, the version, who acted and the reviewer's comment, and never contains a password, a token or the model itself. Sending happens in the background: a failing mail service never delays or fails a review. Each send is recorded in the audit log as counts only (`admin_action`, target `mail`), never as addresses.

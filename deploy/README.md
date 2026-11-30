@@ -26,6 +26,7 @@ Kept on the server in `~/policytwin/.env`, owner-only, never in git. It holds:
 | `POSTGRES_PASSWORD`, `REDIS_PASSWORD` | Random, created once |
 | `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD` | The first administrator. Used only while there are no users. Change the password after the first sign-in |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_HOSTNAMES` | Cloudflare Turnstile. Leave empty to switch the bot check off |
+| `RESEND_API_KEY`, `MAIL_FROM`, `PUBLIC_URL` | Email through Resend: the key, the sender (on a domain verified in Resend) and the site's address for links. Leave empty to switch email off |
 | `IMAGE_TAG` | The version to run. `deploy.sh` changes it |
 | `ALLOWED_ORIGINS` | Empty: the site and the API share one address |
 

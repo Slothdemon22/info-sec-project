@@ -75,6 +75,7 @@ flowchart LR
 | `COOKIE_SECURE` | `true` | The session cookie must only travel over HTTPS |
 | `TRUST_PROXY` | `1` when one proxy (nginx) sets the real address itself, as in `deploy/`; `2` with Cloudflare then an ALB in front and no address rewriting | The number of proxies the request passed. Too low and everyone shares one address; too high and a client can choose its own address |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_HOSTNAMES` | The three from the Cloudflare dashboard; empty switches the bot check off | A bot check on sign-in, verified on the server and never trusted from the browser |
+| `RESEND_API_KEY`, `MAIL_FROM`, `PUBLIC_URL` | A Resend key, a sender on a verified domain, and the public address | Review notifications by email. Optional: empty means no email is sent |
 | `ALLOWED_ORIGINS` | Empty if the site and API share one address; otherwise the exact public address | Origin checks are part of the CSRF defence. Never use a wildcard |
 | `DATABASE_URL` | `postgres://…?sslmode=require` | Encrypt the connection to RDS |
 | `REDIS_URL` | `rediss://…` (TLS) with the auth token | Encrypt the connection to ElastiCache |

@@ -35,7 +35,8 @@
     "seed:demo": "tsx scripts/seed-demo.ts",
     "admin:reset": "tsx scripts/reset-password.ts",
     "evidence": "tsx scripts/collect-evidence.ts",
-    "screenshots": "tsx scripts/take-screenshots.ts"
+    "screenshots": "tsx scripts/take-screenshots.ts",
+    "mail:test": "tsx scripts/send-test-mail.ts"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",
