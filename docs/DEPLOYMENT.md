@@ -6,6 +6,25 @@ what has to be configured outside it, and who is responsible for each piece.
 
 ## Who is responsible
 
+## Current deployment
+
+PolicyTwin runs on one server (Amazon Linux on EC2) behind **Cloudflare**, with **nginx** terminating HTTPS using
+the Let's Encrypt certificate that Certbot manages for the domain. Everything that runs on the server is in
+[`deploy/`](../deploy/README.md): a compose file for the app, PostgreSQL and Redis, the nginx block, a script that
+keeps Cloudflare's address list current, and `deploy.sh`, which builds, sends and starts a new version and goes back
+if the new one is not healthy.
+
+| Part | How it is done now |
+|---|---|
+| HTTPS | Cloudflare terminates the visitor's connection; nginx terminates Cloudflare's, with the Let's Encrypt certificate (Full strict) |
+| Only through Cloudflare | nginx closes the connection for any address that is not a Cloudflare range (`deploy/cloudflare-ips.sh`) |
+| Real visitor address | nginx reads `CF-Connecting-IP` from Cloudflare only, and gives the app that single address, so `TRUST_PROXY=1` |
+| Bot check | Cloudflare Turnstile on sign-in (`TURNSTILE_*` in the server's `.env`); the content security policy allows Cloudflare's script and frame only |
+| Secrets | In `~/policytwin/.env` on the server, owner-only; never in git |
+| Data | Docker volumes for PostgreSQL and Redis; a new version never touches them |
+
+The settings table below is the general guide; the values in use are the ones above.
+
 Infrastructure, pipelines and hosting settings belong to **account 4** (`.github/`, `Dockerfile`,
 `docker-compose.yml`, `scripts/`, `docs/`). When a deployment needs a change in application code, the
 account that owns that code makes it, and it lands first (the cross-account rule).
@@ -54,7 +73,8 @@ flowchart LR
 | Setting | Value | Why |
 |---|---|---|
 | `COOKIE_SECURE` | `true` | The session cookie must only travel over HTTPS |
-| `TRUST_PROXY` | `2` with Cloudflare then an ALB in front; `1` with only one of them | The number of proxies the request passed. Too low and everyone shares one address; too high and a client can choose its own address |
+| `TRUST_PROXY` | `1` when one proxy (nginx) sets the real address itself, as in `deploy/`; `2` with Cloudflare then an ALB in front and no address rewriting | The number of proxies the request passed. Too low and everyone shares one address; too high and a client can choose its own address |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_HOSTNAMES` | The three from the Cloudflare dashboard; empty switches the bot check off | A bot check on sign-in, verified on the server and never trusted from the browser |
 | `ALLOWED_ORIGINS` | Empty if the site and API share one address; otherwise the exact public address | Origin checks are part of the CSRF defence. Never use a wildcard |
 | `DATABASE_URL` | `postgres://…?sslmode=require` | Encrypt the connection to RDS |
 | `REDIS_URL` | `rediss://…` (TLS) with the auth token | Encrypt the connection to ElastiCache |
