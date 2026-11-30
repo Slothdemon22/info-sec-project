@@ -35,7 +35,7 @@ Kept on the server in `~/policytwin/.env`, owner-only, never in git. The app con
 `.github/workflows/deploy.yml` runs after the **CI** workflow passes on `main`:
 build the image, push it to Docker Hub as `<user>/policytwin:sha-<commit>` and `:latest`, log in to the server
 over SSH, run `deploy/remote-update.sh` (pull, start, health check, remove old images, roll back if unhealthy),
-then check the public address. It does nothing until you switch it on.
+then check the public address. It switches itself on when the secrets below exist.
 
 The GitHub secrets below are only for the pipeline itself (Docker Hub and SSH). The app's own secrets (Turnstile, Resend, passwords) stay in the server's `.env`.
 
@@ -48,16 +48,16 @@ The GitHub secrets below are only for the pipeline itself (Docker Hub and SSH). 
 | `DEPLOY_HOST` | The server's address |
 | `DEPLOY_USER` | The SSH user on the server (`ec2-user`) |
 | `DEPLOY_SSH_KEY` | The private half of a **dedicated** deploy key (the whole file, including the BEGIN and END lines) |
-| `DEPLOY_KNOWN_HOSTS` | The server's public host key line, from `ssh-keyscan -t ed25519 <address>`, so the server's identity is pinned |
+| `DEPLOY_KNOWN_HOSTS` | Optional but better. The server's public host key line, from `ssh-keyscan -t ed25519 <address>`. With it, the server's identity is pinned. Without it, the pipeline takes the server's key as it is at that moment and shows a warning |
 
-**Variables** (same page, tab *Variables*): `DEPLOY_ENABLED` = `true` switches the pipeline on; `DEPLOY_URL` = the public address (for the outside health check; optional).
+**Variables** (same page, tab *Variables*), both optional: `DEPLOY_ENABLED` = `false` pauses the pipeline (it switches itself on when the secrets exist); `DEPLOY_URL` = the public address, for the outside health check.
 
 **One-time setup:**
 
 1. Make a dedicated key: `ssh-keygen -t ed25519 -N "" -C policytwin-github-actions-deploy -f deploy_key`.
 2. Put the public half in the server user's `~/.ssh/authorized_keys`, with restrictions:
    `no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAA... policytwin-github-actions-deploy`.
-3. Add the secrets and variables above. Only the repository owner (or an administrator of the repository) can.
+3. Add the secrets above. Only the repository owner (or an administrator of the repository) can.
 4. Optional: create an environment named `production` (Settings, Environments) and add yourself as a required reviewer, so each deployment waits for your approval.
 5. Push to `main`. Watch the *Deploy* workflow under the Actions tab.
 

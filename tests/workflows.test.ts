@@ -20,8 +20,17 @@ describe("deploy workflow: when it runs", () => {
     const triggers = deploy.slice(deploy.indexOf("on:"), deploy.indexOf("permissions:"));
     expect(triggers).not.toMatch(/pull_request|push:|schedule:|workflow_dispatch/);
   });
-  it("does nothing until it is switched on, so a push never fails for want of secrets", () => {
-    expect(deploy).toContain("vars.DEPLOY_ENABLED == 'true'");
+  it("switches itself on when the secrets exist, does nothing when they do not, and can be paused with a variable", () => {
+    expect(deploy).toMatch(/id: gate/);
+    expect(deploy).toMatch(/\[ -n "\$HUB_USER" \] && \[ -n "\$HUB_TOKEN" \] && \[ -n "\$HOST" \] && \[ -n "\$SSH_KEY" \]/);
+    expect(deploy).toContain("enabled=false");
+    expect(deploy).toContain("vars.DEPLOY_ENABLED != 'false'");
+    // Every step that builds or publishes waits for the gate, and the server update needs it too.
+    expect(deploy).toMatch(/needs: image\s*\n\s+if: \$\{\{ needs\.image\.outputs\.enabled == 'true' \}\}/);
+    for (const step of ["actions/checkout@v4", "docker/setup-buildx-action@v3", "docker/login-action@v3", "docker/build-push-action@v6"]) {
+      const at = deploy.indexOf(`uses: ${step}`);
+      expect(deploy.slice(at, at + 120), step).toContain("steps.gate.outputs.enabled == 'true'");
+    }
   });
   it("skips an older commit, so a slow run cannot overwrite a newer deployment", () => {
     expect(deploy).toContain("github.event.workflow_run.head_sha == github.sha");
@@ -66,10 +75,14 @@ describe("deploy workflow: secrets", () => {
     expect(runBlocks).toMatch(/printf '%s' "\$HUB_TOKEN" \| ssh/);
     expect(deploy).not.toMatch(/--password[ =]/);
   });
-  it("pins the server's identity instead of trusting whatever answers", () => {
+  it("checks the server's identity every time: pinned from a secret when there is one, otherwise taken fresh with a warning", () => {
     expect(deploy).toMatch(/StrictHostKeyChecking=yes/);
-    expect(deploy).not.toMatch(/StrictHostKeyChecking=no|ssh-keyscan|UserKnownHostsFile=\/dev\/null/);
+    expect(deploy).not.toMatch(/StrictHostKeyChecking=no|StrictHostKeyChecking=accept-new|UserKnownHostsFile=\/dev\/null/);
     expect(deploy).toContain("DEPLOY_KNOWN_HOSTS");
+    expect(deploy).toMatch(/if \[ -n "\$KNOWN_HOSTS" \]/);
+    expect(deploy).toMatch(/::warning::DEPLOY_KNOWN_HOSTS is not set/);
+    expect(deploy).toMatch(/ssh-keyscan -T 10 -t ed25519 "\$HOST"/);
+    expect(deploy).toMatch(/Could not get the server's host key/);
   });
   it("keeps the key file private and uses only that key", () => {
     expect(deploy).toMatch(/umask 077/);

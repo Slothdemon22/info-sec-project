@@ -3,8 +3,8 @@ name: Deploy
 # After the CI workflow passes on main: build the image, push it to Docker Hub, then log in to the
 # server over SSH, pull it, start it, check it is healthy and remove the old images.
 #
-# It does nothing until the repository variable DEPLOY_ENABLED is set to "true" (see docs/DEPLOYMENT.md),
-# so a push to main never fails just because the secrets have not been added yet.
+# It switches itself on when the Docker Hub secrets exist (see deploy/README.md). To pause it without
+# deleting anything, set the repository variable DEPLOY_ENABLED to "false".
 on:
   workflow_run:
     workflows: [CI]
@@ -24,21 +24,40 @@ jobs:
     name: Build and push the image
     # Only for a CI run that passed, and only for the newest commit on main (an older run must not overwrite a newer deployment).
     if: >-
-      ${{ vars.DEPLOY_ENABLED == 'true'
+      ${{ vars.DEPLOY_ENABLED != 'false'
       && github.event.workflow_run.conclusion == 'success'
       && github.event.workflow_run.head_sha == github.sha }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     outputs:
+      enabled: ${{ steps.gate.outputs.enabled }}
       repo: ${{ steps.meta.outputs.repo }}
       tag: ${{ steps.meta.outputs.tag }}
     steps:
+      - name: Check that the deployment secrets exist
+        id: gate
+        env:
+          HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -n "$HUB_USER" ] && [ -n "$HUB_TOKEN" ] && [ -n "$HOST" ] && [ -n "$SSH_KEY" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "The deployment secrets are not all set, so nothing is deployed. See deploy/README.md."
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.enabled == 'true'
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Work out the image name and tag
         id: meta
+        if: steps.gate.outputs.enabled == 'true'
         env:
           SHA: ${{ github.event.workflow_run.head_sha }}
           HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -50,13 +69,16 @@ jobs:
           echo "tag=sha-${SHA:0:7}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v3
+        if: steps.gate.outputs.enabled == 'true'
 
       - uses: docker/login-action@v3
+        if: steps.gate.outputs.enabled == 'true'
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       - uses: docker/build-push-action@v6
+        if: steps.gate.outputs.enabled == 'true'
         with:
           context: .
           push: true
@@ -71,6 +93,7 @@ jobs:
   deploy:
     name: Update the server
     needs: image
+    if: ${{ needs.image.outputs.enabled == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Create an environment called "production" under Settings, Environments to add a required reviewer
@@ -85,13 +108,22 @@ jobs:
         env:
           KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
         run: |
           set -euo pipefail
           install -m 700 -d ~/.ssh
           (umask 077; printf '%s\n' "$KEY" > ~/.ssh/deploy_key)
-          # The server's identity is pinned from a secret, so nobody can pose as it. No ssh-keyscan on the fly.
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          if [ -n "$KNOWN_HOSTS" ]; then
+            # Best: the server's identity is pinned from a secret, so nobody can pose as it.
+            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            # No pinned identity: take the server's key as it is now. Simpler, but a person who could
+            # intercept the connection at this moment could pose as the server. Add DEPLOY_KNOWN_HOSTS to close that gap.
+            echo "::warning::DEPLOY_KNOWN_HOSTS is not set, so the server's identity is not pinned."
+            ssh-keyscan -T 10 -t ed25519 "$HOST" > ~/.ssh/known_hosts
+          fi
           chmod 600 ~/.ssh/known_hosts
+          [ -s ~/.ssh/known_hosts ] || { echo "Could not get the server's host key."; exit 1; }
 
       - name: Send the compose file and the update script
         env:
