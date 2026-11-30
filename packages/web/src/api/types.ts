@@ -8,6 +8,9 @@ import type { ModelDiff } from "@policytwin/engine";
 export interface Session {
   username: string;
   role: Role;
+  /** The person's own address, if they gave one, and whether they want notifications. */
+  email?: string | null;
+  notifyEmail?: boolean;
   csrfToken: string;
 }
 
@@ -121,6 +124,8 @@ export interface PublicUser {
   role: Role;
   disabled: boolean;
   createdAt: string;
+  email?: string | null;
+  notifyEmail?: boolean;
 }
 
 export interface AuditEventView {

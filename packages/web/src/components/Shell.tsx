@@ -17,6 +17,7 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import { useAuth } from "../auth";
 import { ChangePasswordModal } from "./ChangePasswordModal";
+import { EmailSettingsModal } from "./EmailSettingsModal";
 import { tokens } from "../theme";
 import { RouteEffects } from "./RouteEffects";
 
@@ -35,8 +36,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const [opened, { toggle, close }] = useDisclosure();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { user, logout, has } = useAuth();
+  const { user, logout, has, emailEnabled } = useAuth();
   const [changingPassword, setChangingPassword] = useState(false);
+  const [emailSettings, setEmailSettings] = useState(false);
   const { setColorScheme } = useMantineColorScheme();
   const scheme = useComputedColorScheme("light");
 
@@ -105,6 +107,11 @@ export function Shell({ children }: { children: ReactNode }) {
                     Signed in as {user.username} ({user.role})
                   </Menu.Label>
                   <Menu.Item onClick={() => setChangingPassword(true)}>Change password</Menu.Item>
+                  {emailEnabled && (
+                    <Menu.Item onClick={() => setEmailSettings(true)}>
+                      Email notifications
+                    </Menu.Item>
+                  )}
                   <Menu.Item onClick={() => void logout()}>Sign out</Menu.Item>
                 </Menu.Dropdown>
               </Menu>
@@ -136,6 +143,13 @@ export function Shell({ children }: { children: ReactNode }) {
             opened={changingPassword}
             onClose={() => setChangingPassword(false)}
           />
+          {emailEnabled && (
+            <EmailSettingsModal
+              key={String(emailSettings)}
+              opened={emailSettings}
+              onClose={() => setEmailSettings(false)}
+            />
+          )}
         </AppShell.Main>
       </AppShell>
     </>

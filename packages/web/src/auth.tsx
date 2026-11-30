@@ -12,6 +12,8 @@ import { useApi } from "./api/context";
 export interface User {
   username: string;
   role: Role;
+  email: string | null;
+  notifyEmail: boolean;
 }
 
 export type AuthStatus = "loading" | "signedOut" | "signedIn";
@@ -26,6 +28,10 @@ export interface AuthState {
   login: (username: string, password: string, botCheckToken?: string) => Promise<void>;
   /** The Cloudflare Turnstile site key, or null when the bot check is off. `ready` is false until the server has answered. */
   botCheck: { siteKey: string | null; ready: boolean };
+  /** True when the server can send email (so the settings and the test button make sense). */
+  emailEnabled: boolean;
+  /** Saves the person's own address and notification choice, and updates what the screens show. */
+  updateEmail: (change: { email?: string | null; notifyEmail?: boolean }) => Promise<void>;
   logout: () => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   clearNotice: () => void;
@@ -45,6 +51,7 @@ export function AuthProvider({ children, api: apiProp, client: clientProp }: { c
   const [user, setUser] = useState<User | null>(null);
   const [permissions, setPermissions] = useState<readonly Permission[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [emailEnabled, setEmailEnabled] = useState(false);
   const [botCheck, setBotCheck] = useState<{ siteKey: string | null; ready: boolean }>({ siteKey: null, ready: false });
 
   const signedOut = useCallback((message: string | null) => {
@@ -54,9 +61,9 @@ export function AuthProvider({ children, api: apiProp, client: clientProp }: { c
     setNotice(message);
   }, []);
 
-  const signedIn = useCallback(async (session: { username: string; role: Role }) => {
+  const signedIn = useCallback(async (session: { username: string; role: Role; email?: string | null; notifyEmail?: boolean }) => {
     const granted = await api.auth.permissions();
-    setUser({ username: session.username, role: session.role });
+    setUser({ username: session.username, role: session.role, email: session.email ?? null, notifyEmail: session.notifyEmail ?? true });
     setPermissions(granted.permissions);
     setStatus("signedIn");
     setNotice(null);
@@ -95,7 +102,10 @@ export function AuthProvider({ children, api: apiProp, client: clientProp }: { c
     (async () => {
       try {
         const config = await api.auth.config();
-        if (!cancelled) setBotCheck({ siteKey: config.turnstileSiteKey, ready: true });
+        if (!cancelled) {
+          setBotCheck({ siteKey: config.turnstileSiteKey, ready: true });
+          setEmailEnabled(config.emailEnabled === true);
+        }
       } catch {
         if (!cancelled) setBotCheck({ siteKey: null, ready: true });
       }
@@ -113,6 +123,11 @@ export function AuthProvider({ children, api: apiProp, client: clientProp }: { c
       notice,
       has: (permission) => permissions.includes(permission),
       botCheck,
+      emailEnabled,
+      async updateEmail(change) {
+        const saved = await api.auth.setEmail(change);
+        setUser((u) => (u ? { ...u, email: saved.email, notifyEmail: saved.notifyEmail } : u));
+      },
       async login(username, password, botCheckToken) {
         await signedIn(await (botCheckToken ? api.auth.login(username, password, botCheckToken) : api.auth.login(username, password)));
       },
@@ -128,7 +143,7 @@ export function AuthProvider({ children, api: apiProp, client: clientProp }: { c
       },
       clearNotice: () => setNotice(null),
     }),
-    [status, user, permissions, notice, botCheck, api, client, signedIn, signedOut],
+    [status, user, permissions, notice, botCheck, emailEnabled, api, client, signedIn, signedOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
