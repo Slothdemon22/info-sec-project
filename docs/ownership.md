@@ -7,7 +7,7 @@
 | Frontend, reporting, integration | `packages/web` | ~25% |
 | Automation, security testing, packaging, QA | `tests/`, `.github/`, `docs/` | ~20% |
 
-`packages/shared` (contracts) is written together in phase 0.
+`packages/shared` (contracts) is written together by everyone, at the start.
 
 ## When something new comes along
 
