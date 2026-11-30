@@ -18,7 +18,10 @@ const qs = (params: Record<string, string | number | undefined>): string => {
 export function createEndpoints(c: ApiClient) {
   return {
     auth: {
-      login: (username: string, password: string) => c.request<Session>("POST", "/api/auth/login", { username, password }),
+      /** What the sign-in page needs before anyone is signed in. Only public values. */
+      config: () => c.request<{ turnstileSiteKey: string | null }>("GET", "/api/auth/config"),
+      login: (username: string, password: string, turnstileToken?: string) =>
+        c.request<Session>("POST", "/api/auth/login", turnstileToken ? { username, password, turnstileToken } : { username, password }),
       me: () => c.request<Session>("GET", "/api/auth/me"),
       logout: () => c.request<{ status: string }>("POST", "/api/auth/logout"),
       permissions: () => c.request<PermissionsResponse>("GET", "/api/auth/permissions"),

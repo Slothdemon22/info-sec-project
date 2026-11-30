@@ -23,7 +23,9 @@ export interface AuthState {
   /** A message for the sign-in screen, for example "Your session ended". */
   notice: string | null;
   has: (permission: Permission) => boolean;
-  login: (username: string, password: string) => Promise<void>;
+  login: (username: string, password: string, botCheckToken?: string) => Promise<void>;
+  /** The Cloudflare Turnstile site key, or null when the bot check is off. `ready` is false until the server has answered. */
+  botCheck: { siteKey: string | null; ready: boolean };
   logout: () => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   clearNotice: () => void;
@@ -43,6 +45,7 @@ export function AuthProvider({ children, api: apiProp, client: clientProp }: { c
   const [user, setUser] = useState<User | null>(null);
   const [permissions, setPermissions] = useState<readonly Permission[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  const [botCheck, setBotCheck] = useState<{ siteKey: string | null; ready: boolean }>({ siteKey: null, ready: false });
 
   const signedOut = useCallback((message: string | null) => {
     setUser(null);
@@ -85,6 +88,23 @@ export function AuthProvider({ children, api: apiProp, client: clientProp }: { c
     };
   }, [api, signedIn, signedOut]);
 
+  // Whether the sign-in page must show the bot check. If the question cannot be answered, show none:
+  // the server still refuses a sign-in that needs a token, and the person is told so.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const config = await api.auth.config();
+        if (!cancelled) setBotCheck({ siteKey: config.turnstileSiteKey, ready: true });
+      } catch {
+        if (!cancelled) setBotCheck({ siteKey: null, ready: true });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [api]);
+
   const value = useMemo<AuthState>(
     () => ({
       status,
@@ -92,8 +112,9 @@ export function AuthProvider({ children, api: apiProp, client: clientProp }: { c
       permissions,
       notice,
       has: (permission) => permissions.includes(permission),
-      async login(username, password) {
-        await signedIn(await api.auth.login(username, password));
+      botCheck,
+      async login(username, password, botCheckToken) {
+        await signedIn(await (botCheckToken ? api.auth.login(username, password, botCheckToken) : api.auth.login(username, password)));
       },
       async logout() {
         await api.auth.logout().catch(() => undefined); // signed out locally even if the server cannot be reached
@@ -107,7 +128,7 @@ export function AuthProvider({ children, api: apiProp, client: clientProp }: { c
       },
       clearNotice: () => setNotice(null),
     }),
-    [status, user, permissions, notice, api, client, signedIn, signedOut],
+    [status, user, permissions, notice, botCheck, api, client, signedIn, signedOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

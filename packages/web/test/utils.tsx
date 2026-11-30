@@ -32,10 +32,11 @@ export const unauthenticated = () => new ApiRequestError("UNAUTHENTICATED", 401)
  * A fake server for the sign-in calls. `me` says who is signed in: a role, or null for nobody.
  * Every function is a spy, so tests can check what was called.
  */
-export function fakeAuthApi(options: { me?: Role | null | Error; login?: Role | Error; logout?: Error } = {}) {
+export function fakeAuthApi(options: { me?: Role | null | Error; login?: Role | Error; logout?: Error; siteKey?: string | null } = {}) {
   const session = (role: Role) => ({ username: `${role}-user`, role, csrfToken: "TOKEN" });
   const me = options.me === undefined ? null : options.me;
   const auth = {
+    config: vi.fn(async () => ({ turnstileSiteKey: options.siteKey ?? null })),
     me: vi.fn(async () => {
       if (me instanceof Error) throw me;
       if (me === null) throw unauthenticated();
