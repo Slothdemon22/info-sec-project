@@ -55,6 +55,7 @@ npm run evidence              # regenerate docs/evidence/RESULTS.md
 | [docs/engine/RULES.md](docs/engine/RULES.md) and [docs/engine/EVALUATION.md](docs/engine/EVALUATION.md) | The 16 rules and how accurate they are |
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | Running, backing up and recovering |
 | [docs/RELEASE-CHECKLIST.md](docs/RELEASE-CHECKLIST.md) | What to check before a release |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Plan and checklists for AWS, Cloudflare and CI/CD, and who owns each part |
 
 ## Ports and services
 
