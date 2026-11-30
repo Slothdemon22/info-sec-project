@@ -22,6 +22,7 @@ const M = `/api/models/${ID}`;
 export const ENDPOINTS: Endpoint[] = [
   { method: "GET", path: "/api/health", need: "public" },
   { method: "GET", path: "/api/auth/config", need: "public" },
+  { method: "POST", path: "/api/auth/register", need: "public", body: {} },
   { method: "GET", path: "/api/auth/me", need: "signed-in" },
   { method: "PUT", path: "/api/auth/email", need: "signed-in", body: { email: null } },
   { method: "POST", path: "/api/auth/email/test", need: "signed-in", body: {} },

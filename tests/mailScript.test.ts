@@ -40,7 +40,8 @@ describe("email settings in the documents and the server files", () => {
   });
   it("document every route the server added for email", () => {
     const api = read("docs/API.md");
-    for (const route of ["PUT /api/auth/email", "POST /api/auth/email/test", "GET /api/auth/config"]) expect(api, route).toContain(route);
+    for (const route of ["PUT /api/auth/email", "POST /api/auth/email/test", "GET /api/auth/config", "POST /api/auth/register"]) expect(api, route).toContain(route);
+    expect(api).toMatch(/account_pending/);
     expect(api).toMatch(/counts only/);
   });
   it("are switched off in the tests, whatever is in a developer's .env", () => {

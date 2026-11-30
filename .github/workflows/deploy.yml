@@ -31,7 +31,8 @@ jobs:
     timeout-minutes: 25
     outputs:
       enabled: ${{ steps.gate.outputs.enabled }}
-      repo: ${{ steps.meta.outputs.repo }}
+      # The image repository is not passed on as an output: it contains the Docker Hub user name, which is a
+      # secret, and GitHub drops any output that contains a secret. The next job works it out again.
       tag: ${{ steps.meta.outputs.tag }}
     steps:
       - name: Check that the deployment secrets exist
@@ -142,10 +143,11 @@ jobs:
           USER_NAME: ${{ secrets.DEPLOY_USER }}
           HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
           HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-          REPO: ${{ needs.image.outputs.repo }}
           TAG: ${{ needs.image.outputs.tag }}
         run: |
           set -euo pipefail
+          [[ "$HUB_USER" =~ ^[A-Za-z0-9._-]{1,64}$ ]] || { echo "DOCKERHUB_USERNAME is missing or odd."; exit 1; }
+          REPO="${HUB_USER,,}/policytwin"
           # The Docker Hub token goes in through standard input, so it is never in a command line or a file on the server.
           printf '%s' "$HUB_TOKEN" | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
             "$USER_NAME@$HOST" bash policytwin/remote-update.sh "$REPO" "$TAG" "$HUB_USER"

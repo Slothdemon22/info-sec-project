@@ -53,6 +53,14 @@ describe("deploy workflow: what it can do", () => {
     expect(deploy).toMatch(/:latest/);
     expect(deploy).toMatch(/tag=sha-\$\{SHA:0:7\}/);
   });
+  it("does not pass the image repository between jobs, because GitHub drops any output that contains a secret", () => {
+    const outputs = deploy.slice(deploy.indexOf("outputs:"), deploy.indexOf("steps:"));
+    expect(outputs).not.toMatch(/repo:/);
+    expect(outputs).toMatch(/tag:/);
+    const pull = deploy.slice(deploy.indexOf("Pull the new image"));
+    expect(pull).toMatch(/REPO="\$\{HUB_USER,,\}\/policytwin"/);
+    expect(pull).not.toMatch(/needs\.image\.outputs\.repo/);
+  });
   it("then updates the server over SSH, after the image is pushed", () => {
     expect(deploy).toMatch(/deploy:\s*\n\s+name: Update the server\s*\n\s+needs: image/);
     expect(deploy).toContain("remote-update.sh");

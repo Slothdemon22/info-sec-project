@@ -202,7 +202,7 @@ Optional. Set `RESEND_API_KEY`, `MAIL_FROM` (on a domain verified in Resend) and
 
 | Method and path | Who | Description |
 |---|---|---|
-| `GET /api/auth/config` | anyone | `{ turnstileSiteKey, emailEnabled }`. Public values only |
+| `GET /api/auth/config` | anyone | `{ turnstileSiteKey, emailEnabled, signupEnabled }`. Public values only |
 | `GET /api/auth/me` | signed in | Also returns `email` and `notifyEmail` |
 | `PUT /api/auth/email` | signed in | Body `{ email?: string \| null, notifyEmail?: boolean }`. Sets or removes your own address. `409` if another account has it |
 | `POST /api/auth/email/test` | signed in | Sends a test message to your saved address. Three per hour (`429` after that). `409` if you have no address or email is not set up |
@@ -216,3 +216,15 @@ What is sent, and to whom:
 | A review is approved or rejected | The person who submitted it and the model's owner (once if they are the same), except the person who decided |
 
 Each person gets their own message, so nobody sees another address. A message names the model, the version, who acted and the reviewer's comment, and never contains a password, a token or the model itself. Sending happens in the background: a failing mail service never delays or fails a review. Each send is recorded in the audit log as counts only (`admin_action`, target `mail`), never as addresses.
+
+## Self sign-up
+
+Optional, off unless `ALLOW_SIGNUP=true`. People can ask for an account themselves, but nothing opens without an administrator.
+
+| Method and path | Who | Description |
+|---|---|---|
+| `POST /api/auth/register` | anyone (when on) | Body `{ username, password, email?, turnstileToken? }`. Creates a **pending, read-only viewer** and answers `201 { status: "pending" }`. `404` when sign-up is off, `409` if the name or address is taken, `400` if the password breaks the rules, `403` if the bot check fails, `429` after 5 requests an hour from one address |
+| `POST /api/auth/login` | anyone | A pending account that gives the right password gets `403` with `details: ["account_pending"]` and no session. A wrong password gets the usual `401` |
+| `PATCH /api/users/:id` | `user:manage` | Body `{ approved: true }` opens a pending account (together with `role` if the person should not be a viewer). Only an approval is accepted, never an un-approval |
+
+A request never grants more than the viewer role, whatever the body says. The administrators are emailed about a request (when email is on) and the person is emailed when approved. Requests and approvals are in the audit log without passwords or addresses.
