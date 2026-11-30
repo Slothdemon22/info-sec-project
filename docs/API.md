@@ -219,12 +219,12 @@ Each person gets their own message, so nobody sees another address. A message na
 
 ## Self sign-up
 
-Optional, off unless `ALLOW_SIGNUP=true`. People can ask for an account themselves, but nothing opens without an administrator.
+Optional, with two ways in that can be used alone or together. `ALLOW_SIGNUP=true` lets people ask for an account, and nothing opens until an administrator approves it. `SIGNUP_CODE` (at least 12 characters) lets a person who knows the code open an account at once, with no administrator. `GET /api/auth/config` reports `signupMode`: `off`, `approval`, `code` or `both`.
 
 | Method and path | Who | Description |
 |---|---|---|
-| `POST /api/auth/register` | anyone (when on) | Body `{ username, password, email?, turnstileToken? }`. Creates a **pending, read-only viewer** and answers `201 { status: "pending" }`. `404` when sign-up is off, `409` if the name or address is taken, `400` if the password breaks the rules, `403` if the bot check fails, `429` after 5 requests an hour from one address |
+| `POST /api/auth/register` | anyone (when on) | Body `{ username, password, email?, code?, turnstileToken? }`. Without a code it creates a **pending, read-only viewer** and answers `201 { status: "pending" }`. With the right code it creates an open account (role from `SIGNUP_CODE_ROLE`: `viewer` by default or `analyst`, never admin), signs the person in and answers `201 { status: "active", username, role, csrfToken, ... }`. A wrong code is `403` with `details: ["invalid_code"]`; no code when only the code is allowed is `403` with `["code_required"]`. `404` when sign-up is off, `409` if the name or address is taken, `400` if the password breaks the rules, `403` if the bot check fails, `429` after 5 requests an hour from one address |
 | `POST /api/auth/login` | anyone | A pending account that gives the right password gets `403` with `details: ["account_pending"]` and no session. A wrong password gets the usual `401` |
 | `PATCH /api/users/:id` | `user:manage` | Body `{ approved: true }` opens a pending account (together with `role` if the person should not be a viewer). Only an approval is accepted, never an un-approval |
 
-A request never grants more than the viewer role, whatever the body says. The administrators are emailed about a request (when email is on) and the person is emailed when approved. Requests and approvals are in the audit log without passwords or addresses.
+The code is compared in constant time, never logged and never part of the audit log, and the five-an-hour limit per address and the bot check apply before it is looked at. A request never grants more than the viewer role, whatever the body says; only the code can open an account, and only as viewer or analyst. The administrators are emailed about a request (when email is on) and the person is emailed when approved. Requests and approvals are in the audit log without passwords or addresses.

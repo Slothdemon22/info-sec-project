@@ -5,7 +5,8 @@ title = "PolicyTwin secret scan"
 [extend]
 useDefault = true
 
-[[allowlists]]
+# The single [allowlist] table is read by every gitleaks version (the plural form needs 8.25 or newer).
+[allowlist]
 description = "Throwaway passwords and tokens used by tests and fixtures"
 paths = [
   '''^packages/[^/]+/test/''',
