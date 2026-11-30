@@ -35,6 +35,7 @@ describe("secret scan", () => {
       "postgres://policytwin:ci-only-password@127.0.0.1:5432/policytwin_test",
       "BEGIN PRIVATE KEY is mentioned in a sentence",
       "DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/app",
+      "DATABASE_URL: postgres://${POSTGRES_USER:-policytwin}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-policytwin}",
     ].join("\n");
     expect(findSecrets(clean, "src/b.ts")).toEqual([]);
   });
