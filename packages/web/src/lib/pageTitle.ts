@@ -1,6 +1,7 @@
 /** The title of the browser tab (and what a screen reader announces) for each screen. */
 const TITLES: ReadonlyArray<[RegExp, string]> = [
   [/^\/login/, "Sign in"],
+  [/^\/register/, "Ask for an account"],
   [/^\/admin/, "Admin & audit"],
   [/^\/reviews/, "Reviews"],
   [/^\/models\/[^/]+\/diagram/, "Diagram"],

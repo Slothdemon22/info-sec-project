@@ -19,10 +19,13 @@ export function createEndpoints(c: ApiClient) {
   return {
     auth: {
       /** What the sign-in page needs before anyone is signed in. Only public values. */
-      config: () => c.request<{ turnstileSiteKey: string | null; emailEnabled?: boolean }>("GET", "/api/auth/config"),
+      config: () => c.request<{ turnstileSiteKey: string | null; emailEnabled?: boolean; signupEnabled?: boolean }>("GET", "/api/auth/config"),
       login: (username: string, password: string, turnstileToken?: string) =>
         c.request<Session>("POST", "/api/auth/login", turnstileToken ? { username, password, turnstileToken } : { username, password }),
       me: () => c.request<Session>("GET", "/api/auth/me"),
+      /** Asks for an account. It starts closed and read-only until an administrator approves it. */
+      register: (input: { username: string; password: string; email?: string; turnstileToken?: string }) =>
+        c.request<{ status: string }>("POST", "/api/auth/register", input),
       /** Your own email address and whether you want notifications. `email: null` removes the address. */
       setEmail: (change: { email?: string | null; notifyEmail?: boolean }) =>
         c.request<{ email: string | null; notifyEmail: boolean }>("PUT", "/api/auth/email", change),
@@ -81,7 +84,7 @@ export function createEndpoints(c: ApiClient) {
       list: () => c.request<{ users: PublicUser[] }>("GET", "/api/users"),
       create: (username: string, password: string, role: Role, email?: string) =>
         c.request<PublicUser>("POST", "/api/users", email ? { username, password, role, email } : { username, password, role }),
-      update: (userId: string, change: { role?: Role; disabled?: boolean; email?: string | null; notifyEmail?: boolean }) => c.request<PublicUser>("PATCH", `/api/users/${id(userId)}`, change),
+      update: (userId: string, change: { role?: Role; disabled?: boolean; email?: string | null; notifyEmail?: boolean; approved?: true }) => c.request<PublicUser>("PATCH", `/api/users/${id(userId)}`, change),
       resetPassword: (userId: string, password: string) => c.request<{ status: string }>("POST", `/api/users/${id(userId)}/password`, { password }),
     },
   };

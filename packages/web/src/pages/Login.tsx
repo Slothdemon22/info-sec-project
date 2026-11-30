@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { Alert, Button, Center, Paper, PasswordInput, Stack, Text, TextInput, Title } from "@mantine/core";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Alert, Anchor, Button, Center, Paper, PasswordInput, Stack, Text, TextInput, Title } from "@mantine/core";
 import { ApiRequestError, friendlyMessage } from "../api";
 import { useAuth } from "../auth";
 import { BotCheck } from "../components/BotCheck";
@@ -12,6 +12,7 @@ import { safeReturnPath } from "../lib/returnPath";
 /** What a failed sign-in says. It is the same for a wrong password and an unknown user. */
 export function loginErrorMessage(err: unknown): string {
   if (err instanceof ApiRequestError && err.code === "FORBIDDEN") {
+    if (err.details.includes("account_pending")) return "Your account is waiting for an administrator to approve it. You will be able to sign in after that.";
     const bot = botCheckMessage(err.details);
     if (bot) return bot;
   }
@@ -21,7 +22,7 @@ export function loginErrorMessage(err: unknown): string {
 }
 
 export function Login() {
-  const { status, login, notice, clearNotice, botCheck } = useAuth();
+  const { status, login, notice, clearNotice, botCheck, signupEnabled } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [username, setUsername] = useState("");
@@ -75,6 +76,7 @@ export function Login() {
             <PasswordInput label="Password" value={password} onChange={(e) => setPassword(e.currentTarget.value)} autoComplete="current-password" required maxLength={128} />
             {botCheck.siteKey && <BotCheck siteKey={botCheck.siteKey} onToken={setToken} resetKey={resets} />}
             <Button type="submit" loading={busy} disabled={!botCheck.ready || !username.trim() || !password || (botCheck.siteKey !== null && token === null)}>Sign in</Button>
+            {signupEnabled && <Text size="sm" ta="center">No account yet? <Anchor component={Link} to="/register">Ask for one</Anchor></Text>}
           </Stack>
         </form>
       </Paper>

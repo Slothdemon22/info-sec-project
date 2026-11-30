@@ -8,6 +8,7 @@ import { Catalogue } from "./pages/Catalogue";
 import { Controls } from "./pages/Controls";
 import { Login } from "./pages/Login";
 import { NotFound } from "./pages/NotFound";
+import { Register } from "./pages/Register";
 import { ModelLayout } from "./pages/ModelLayout";
 import { ModelOverview } from "./pages/ModelOverview";
 import { ModelReports } from "./pages/ModelReports";
@@ -46,6 +47,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
       <Route
         path="/*"
         element={

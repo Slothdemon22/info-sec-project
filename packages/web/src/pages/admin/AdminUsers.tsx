@@ -138,7 +138,7 @@ export function AdminUsers() {
   const [adding, setAdding] = useState(false);
   const [resetting, setResetting] = useState<PublicUser | null>(null);
   const [emailing, setEmailing] = useState<PublicUser | null>(null);
-  const [confirm, setConfirm] = useState<{ user: PublicUser; change: { role?: Role; disabled?: boolean }; text: string } | null>(null);
+  const [confirm, setConfirm] = useState<{ user: PublicUser; change: { role?: Role; disabled?: boolean; approved?: true }; text: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -182,10 +182,11 @@ export function AdminUsers() {
                         data={ROLES.map((r) => ({ value: r, label: r }))} />
                     </Table.Td>
                     <Table.Td>{u.email ? <>{u.email}{u.notifyEmail === false && <Badge ml="xs" variant="outline" color="gray" size="sm">notifications off</Badge>}</> : <Text span size="sm" c="dimmed">none</Text>}</Table.Td>
-                    <Table.Td>{u.disabled ? <Badge color="gray">Disabled</Badge> : <Badge color="teal" variant="light">Active</Badge>}</Table.Td>
+                    <Table.Td>{u.pending ? <Badge color="yellow">Waiting for approval</Badge> : u.disabled ? <Badge color="gray">Disabled</Badge> : <Badge color="teal" variant="light">Active</Badge>}</Table.Td>
                     <Table.Td>{formatWhen(u.createdAt)}</Table.Td>
                     <Table.Td>
                       <Group gap="xs" wrap="nowrap">
+                        {u.pending && <Button size="xs" color="teal" aria-label={`Approve ${u.username}`} onClick={() => { setError(null); setConfirm({ user: u, change: { approved: true }, text: `Open the account of ${u.username}? They can sign in as ${u.role} straight away.` }); }}>Approve</Button>}
                         <Button size="xs" variant="default" onClick={() => setEmailing(u)} aria-label={`Edit email of ${u.username}`}>Email</Button>
                         <Button size="xs" variant="default" onClick={() => setResetting(u)} aria-label={`Reset password of ${u.username}`}>Reset password</Button>
                         <Button size="xs" variant="light" color={u.disabled ? "teal" : "red"} disabled={self} title={self ? "You cannot disable yourself" : undefined} aria-label={`${u.disabled ? "Enable" : "Disable"} ${u.username}`}

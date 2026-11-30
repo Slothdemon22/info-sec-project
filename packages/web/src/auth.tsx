@@ -30,6 +30,8 @@ export interface AuthState {
   botCheck: { siteKey: string | null; ready: boolean };
   /** True when the server can send email (so the settings and the test button make sense). */
   emailEnabled: boolean;
+  /** True when people may ask for an account themselves. */
+  signupEnabled: boolean;
   /** Saves the person's own address and notification choice, and updates what the screens show. */
   updateEmail: (change: { email?: string | null; notifyEmail?: boolean }) => Promise<void>;
   logout: () => Promise<void>;
@@ -52,6 +54,7 @@ export function AuthProvider({ children, api: apiProp, client: clientProp }: { c
   const [permissions, setPermissions] = useState<readonly Permission[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [emailEnabled, setEmailEnabled] = useState(false);
+  const [signupEnabled, setSignupEnabled] = useState(false);
   const [botCheck, setBotCheck] = useState<{ siteKey: string | null; ready: boolean }>({ siteKey: null, ready: false });
 
   const signedOut = useCallback((message: string | null) => {
@@ -105,6 +108,7 @@ export function AuthProvider({ children, api: apiProp, client: clientProp }: { c
         if (!cancelled) {
           setBotCheck({ siteKey: config.turnstileSiteKey, ready: true });
           setEmailEnabled(config.emailEnabled === true);
+          setSignupEnabled(config.signupEnabled === true);
         }
       } catch {
         if (!cancelled) setBotCheck({ siteKey: null, ready: true });
@@ -124,6 +128,7 @@ export function AuthProvider({ children, api: apiProp, client: clientProp }: { c
       has: (permission) => permissions.includes(permission),
       botCheck,
       emailEnabled,
+      signupEnabled,
       async updateEmail(change) {
         const saved = await api.auth.setEmail(change);
         setUser((u) => (u ? { ...u, email: saved.email, notifyEmail: saved.notifyEmail } : u));
@@ -143,7 +148,7 @@ export function AuthProvider({ children, api: apiProp, client: clientProp }: { c
       },
       clearNotice: () => setNotice(null),
     }),
-    [status, user, permissions, notice, botCheck, emailEnabled, api, client, signedIn, signedOut],
+    [status, user, permissions, notice, botCheck, emailEnabled, signupEnabled, api, client, signedIn, signedOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

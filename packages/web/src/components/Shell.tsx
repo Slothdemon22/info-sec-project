@@ -18,15 +18,17 @@ import { useDisclosure } from "@mantine/hooks";
 import { useAuth } from "../auth";
 import { ChangePasswordModal } from "./ChangePasswordModal";
 import { EmailSettingsModal } from "./EmailSettingsModal";
+import { useRemembered } from "../lib/useRemembered";
 import { tokens } from "../theme";
 import { RouteEffects } from "./RouteEffects";
 
 const NAV = [
-  { path: "/", label: "Models", match: (p: string) => p === "/" || p.startsWith("/models") },
-  { path: "/reviews", label: "Reviews", match: (p: string) => p.startsWith("/reviews") },
+  { path: "/", label: "Models", hint: "Your architectures", match: (p: string) => p === "/" || p.startsWith("/models") },
+  { path: "/reviews", label: "Reviews", hint: "Waiting for a decision", match: (p: string) => p.startsWith("/reviews") },
   {
     path: "/admin",
     label: "Admin & audit",
+    hint: "Log, settings, people",
     match: (p: string) => p.startsWith("/admin"),
     adminOnly: true,
   },
@@ -34,6 +36,8 @@ const NAV = [
 
 export function Shell({ children }: { children: ReactNode }) {
   const [opened, { toggle, close }] = useDisclosure();
+  // On a wide screen the menu can be folded away to give the page more room. The choice is remembered.
+  const [menuOpen, setMenuOpen] = useRemembered("policytwin:menu-open", true);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, logout, has, emailEnabled } = useAuth();
@@ -59,7 +63,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <RouteEffects mainId="main" />
       <AppShell
         header={{ height: tokens.headerHeight }}
-        navbar={{ width: tokens.navbarWidth, breakpoint: "md", collapsed: { mobile: !opened } }}
+        navbar={{ width: tokens.navbarWidth, breakpoint: "md", collapsed: { mobile: !opened, desktop: !menuOpen } }}
         padding={{ base: "sm", sm: "md" }}
       >
         <AppShell.Header>
@@ -72,6 +76,15 @@ export function Shell({ children }: { children: ReactNode }) {
                 size="sm"
                 aria-label="Toggle navigation"
                 aria-expanded={opened}
+                aria-controls="main-nav"
+              />
+              <Burger
+                opened={menuOpen}
+                onClick={() => setMenuOpen((open) => !open)}
+                visibleFrom="md"
+                size="sm"
+                aria-label={menuOpen ? "Collapse navigation" : "Expand navigation"}
+                aria-expanded={menuOpen}
                 aria-controls="main-nav"
               />
               <Text fw={700}>PolicyTwin</Text>
@@ -124,6 +137,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <NavLink
               key={n.path}
               label={n.label}
+              description={n.hint}
               active={n.match(pathname)}
               onClick={() => {
                 navigate(n.path);
@@ -132,8 +146,8 @@ export function Shell({ children }: { children: ReactNode }) {
               style={{ minHeight: tokens.touchTarget }}
             />
           ))}
-          <Badge variant="light" mt="auto" hiddenFrom="md" m="xs">
-            {user.role}
+          <Badge variant="light" mt="auto" m="xs">
+            Signed in as {user.role}
           </Badge>
         </AppShell.Navbar>
 

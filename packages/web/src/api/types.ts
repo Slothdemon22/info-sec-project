@@ -126,6 +126,8 @@ export interface PublicUser {
   createdAt: string;
   email?: string | null;
   notifyEmail?: boolean;
+  /** Asked for by the person and not yet approved. */
+  pending?: boolean;
 }
 
 export interface AuditEventView {
