@@ -28,6 +28,8 @@ scp -q -i "$DEPLOY_KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o LogLevel=ERROR
 
 echo "== Starting version $tag"
 previous="$(ssh_run "sed -n 's/^IMAGE_TAG=//p' $DEPLOY_DIR/.env | tail -1")"
+# This script sends the image itself, so the compose file must use the local name, not a Docker Hub one.
+ssh_run "cd $DEPLOY_DIR && (grep -q '^IMAGE_REPO=' .env && sed -i 's|^IMAGE_REPO=.*|IMAGE_REPO=policytwin-app|' .env || echo 'IMAGE_REPO=policytwin-app' >> .env)"
 if ssh_run "cd $DEPLOY_DIR && sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=$tag/' .env && docker compose up -d --wait --wait-timeout 180"; then
   ssh_run 'curl -fsS --retry 10 --retry-delay 2 --retry-all-errors http://127.0.0.1:5173/api/health' >/dev/null
   echo "== Healthy: version $tag is running (before: ${previous:-none})"

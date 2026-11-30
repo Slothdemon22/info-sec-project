@@ -1,0 +1,128 @@
+name: Deploy
+
+# After the CI workflow passes on main: build the image, push it to Docker Hub, then log in to the
+# server over SSH, pull it, start it, check it is healthy and remove the old images.
+#
+# It does nothing until the repository variable DEPLOY_ENABLED is set to "true" (see docs/DEPLOYMENT.md),
+# so a push to main never fails just because the secrets have not been added yet.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One deployment at a time, and never cancel one that is half done.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Build and push the image
+    # Only for a CI run that passed, and only for the newest commit on main (an older run must not overwrite a newer deployment).
+    if: >-
+      ${{ vars.DEPLOY_ENABLED == 'true'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_sha == github.sha }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      repo: ${{ steps.meta.outputs.repo }}
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Work out the image name and tag
+        id: meta
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          set -euo pipefail
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Unexpected commit id."; exit 1; }
+          [[ "$HUB_USER" =~ ^[A-Za-z0-9._-]{1,64}$ ]] || { echo "DOCKERHUB_USERNAME is missing or odd."; exit 1; }
+          echo "repo=${HUB_USER,,}/policytwin" >> "$GITHUB_OUTPUT"
+          echo "tag=sha-${SHA:0:7}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64
+          provenance: false
+          tags: |
+            ${{ steps.meta.outputs.repo }}:${{ steps.meta.outputs.tag }}
+            ${{ steps.meta.outputs.repo }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Update the server
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Create an environment called "production" under Settings, Environments to add a required reviewer
+    # (a person must approve each deployment) if you want a pause here.
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Prepare the SSH connection
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$KEY" > ~/.ssh/deploy_key)
+          # The server's identity is pinned from a secret, so nobody can pose as it. No ssh-keyscan on the fly.
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Send the compose file and the update script
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER_NAME: ${{ secrets.DEPLOY_USER }}
+        run: |
+          set -euo pipefail
+          scp -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            deploy/docker-compose.prod.yml "$USER_NAME@$HOST:policytwin/docker-compose.yml"
+          scp -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            deploy/remote-update.sh "$USER_NAME@$HOST:policytwin/remote-update.sh"
+
+      - name: Pull the new image, start it, check it, and remove the old ones
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER_NAME: ${{ secrets.DEPLOY_USER }}
+          HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          REPO: ${{ needs.image.outputs.repo }}
+          TAG: ${{ needs.image.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # The Docker Hub token goes in through standard input, so it is never in a command line or a file on the server.
+          printf '%s' "$HUB_TOKEN" | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$USER_NAME@$HOST" bash policytwin/remote-update.sh "$REPO" "$TAG" "$HUB_USER"
+
+      - name: Check the site from outside
+        env:
+          URL: ${{ vars.DEPLOY_URL }}
+        run: |
+          set -euo pipefail
+          [ -n "$URL" ] || { echo "DEPLOY_URL is not set; skipping the outside check."; exit 0; }
+          curl -fsS --retry 10 --retry-delay 3 --retry-all-errors "${URL%/}/api/health"
+          echo

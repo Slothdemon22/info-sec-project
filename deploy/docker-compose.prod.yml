@@ -42,7 +42,8 @@ services:
     logging: *logs
 
   app:
-    image: policytwin-app:${IMAGE_TAG:?set IMAGE_TAG}
+    # IMAGE_REPO is the Docker Hub repository when the pipeline deploys, and policytwin-app when deploy.sh sends the image directly.
+    image: ${IMAGE_REPO:-policytwin-app}:${IMAGE_TAG:?set IMAGE_TAG}
     restart: unless-stopped
     depends_on:
       db: { condition: service_healthy }

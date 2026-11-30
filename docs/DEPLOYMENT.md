@@ -111,6 +111,8 @@ cookie and CSRF design and is not supported.
 
 ## CI/CD plan
 
+The deployment steps below are implemented in `.github/workflows/deploy.yml` and `deploy/remote-update.sh`; see [`deploy/README.md`](../deploy/README.md) for the secrets to add and the one-time setup. The pipeline sends the image through Docker Hub and SSH rather than ECR and OIDC, because the server is a single machine.
+
 1. **Pull request:** the existing checks (typecheck, lint, tests on two Node versions, browser smoke test,
    security scans, CodeQL) are **required** by branch protection on `main`.
 2. **Merge to `main`:** build the image and scan it for known vulnerabilities (for example Trivy). Fail on high and critical.

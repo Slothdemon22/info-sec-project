@@ -30,7 +30,38 @@ Kept on the server in `~/policytwin/.env`, owner-only, never in git. It holds:
 | `IMAGE_TAG` | The version to run. `deploy.sh` changes it |
 | `ALLOWED_ORIGINS` | Empty: the site and the API share one address |
 
-## Deploy a new version
+## Automatic deployment (GitHub Actions)
+
+`.github/workflows/deploy.yml` runs after the **CI** workflow passes on `main`:
+build the image, push it to Docker Hub as `<user>/policytwin:sha-<commit>` and `:latest`, log in to the server
+over SSH, run `deploy/remote-update.sh` (pull, start, health check, remove old images, roll back if unhealthy),
+then check the public address. It does nothing until you switch it on.
+
+**Secrets** (repository Settings, Secrets and variables, Actions, tab *Secrets*):
+
+| Name | Value |
+|---|---|
+| `DOCKERHUB_USERNAME` | Your Docker Hub user name |
+| `DOCKERHUB_TOKEN` | A Docker Hub access token with Read and Write (Account settings, Personal access tokens) |
+| `DEPLOY_HOST` | The server's address |
+| `DEPLOY_USER` | The SSH user on the server (`ec2-user`) |
+| `DEPLOY_SSH_KEY` | The private half of a **dedicated** deploy key (the whole file, including the BEGIN and END lines) |
+| `DEPLOY_KNOWN_HOSTS` | The server's public host key line, from `ssh-keyscan -t ed25519 <address>`, so the server's identity is pinned |
+
+**Variables** (same page, tab *Variables*): `DEPLOY_ENABLED` = `true` switches the pipeline on; `DEPLOY_URL` = the public address (for the outside health check; optional).
+
+**One-time setup:**
+
+1. Make a dedicated key: `ssh-keygen -t ed25519 -N "" -C policytwin-github-actions-deploy -f deploy_key`.
+2. Put the public half in the server user's `~/.ssh/authorized_keys`, with restrictions:
+   `no-port-forwarding,no-agent-forwarding,no-X11-forwarding ssh-ed25519 AAAA... policytwin-github-actions-deploy`.
+3. Add the secrets and variables above. Only the repository owner (or an administrator of the repository) can.
+4. Optional: create an environment named `production` (Settings, Environments) and add yourself as a required reviewer, so each deployment waits for your approval.
+5. Push to `main`. Watch the *Deploy* workflow under the Actions tab.
+
+If the new version is not healthy the server goes back to the previous one and the workflow fails, so you see it.
+
+## Deploy a new version by hand
 
 ```bash
 DEPLOY_HOST=ec2-user@<address> DEPLOY_KEY=<path to key> bash deploy/deploy.sh
