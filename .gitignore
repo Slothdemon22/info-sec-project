@@ -17,3 +17,9 @@ coverage/
 
 # Raw evidence from test runs (the collector summarises it)
 tests/evidence/out/
+
+# Private keys must never be committed, wherever they are put
+*.pem
+*.key
+id_rsa*
+id_ed25519*
