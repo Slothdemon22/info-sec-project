@@ -2,7 +2,7 @@ import type { Request } from "express";
 import { appendAudit } from "./audit";
 import type { AuthDeps } from "./auth";
 import { requestIdOf } from "./auth";
-import { reviewDecided, reviewRequested } from "./mailTemplates";
+import { accountApproved, reviewDecided, reviewRequested, signupRequested } from "./mailTemplates";
 import type { MailMessage } from "./mail";
 import { activeAdminRecipients, recipientsByIds, type Recipient } from "./users";
 
@@ -53,3 +53,19 @@ export function notifyReviewDecided(deps: AuthDeps, req: Request, input: {
   });
 }
 
+
+/** Someone asked for an account: tell the active administrators. */
+export function notifySignupRequested(deps: AuthDeps, req: Request, input: { username: string }): void {
+  deps.mailer?.later(async () => {
+    await deliver(deps, "signup_requested", req, await activeAdminRecipients(deps.db), () =>
+      signupRequested({ username: input.username, link: link(deps, "/admin") }));
+  });
+}
+
+/** An administrator approved an account: tell the person, if they gave an address. */
+export function notifyAccountApproved(deps: AuthDeps, req: Request, input: { userId: string; username: string; role: string }): void {
+  deps.mailer?.later(async () => {
+    await deliver(deps, "account_approved", req, await recipientsByIds(deps.db, [input.userId]), () =>
+      accountApproved({ username: input.username, role: input.role, link: link(deps, "/login") }));
+  });
+}

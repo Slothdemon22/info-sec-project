@@ -6,7 +6,7 @@ import { openRedis, type Redis } from "../src/redis";
 
 loadEnv();
 // Tests never run the bot check or send email, even when a developer's .env holds the real keys.
-for (const key of ["TURNSTILE_SECRET_KEY", "TURNSTILE_SITE_KEY", "TURNSTILE_HOSTNAMES", "RESEND_API_KEY", "MAIL_FROM", "PUBLIC_URL"]) delete process.env[key];
+for (const key of ["TURNSTILE_SECRET_KEY", "TURNSTILE_SITE_KEY", "TURNSTILE_HOSTNAMES", "RESEND_API_KEY", "MAIL_FROM", "PUBLIC_URL", "ALLOW_SIGNUP"]) delete process.env[key];
 
 export interface TestDb {
   db: Db;

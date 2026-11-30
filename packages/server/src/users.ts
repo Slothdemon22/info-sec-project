@@ -16,6 +16,8 @@ export interface PublicUser {
   /** Optional, for notifications. Only shown to the person and to administrators. */
   email: string | null;
   notifyEmail: boolean;
+  /** Asked for by the person, and not yet approved by an administrator. Cannot sign in. */
+  pending: boolean;
 }
 
 export interface UserWithHash extends PublicUser {
@@ -49,9 +51,10 @@ interface Row {
   created_at: Date;
   email: string | null;
   notify_email: boolean;
+  pending: boolean;
 }
 
-const COLUMNS = "id, username, password_hash, role, disabled, created_at, email, notify_email";
+const COLUMNS = "id, username, password_hash, role, disabled, created_at, email, notify_email, pending";
 
 function toPublic(r: Row): PublicUser {
   return {
@@ -62,6 +65,7 @@ function toPublic(r: Row): PublicUser {
     createdAt: r.created_at.toISOString(),
     email: r.email,
     notifyEmail: r.notify_email,
+    pending: r.pending,
   };
 }
 
@@ -70,6 +74,8 @@ export interface NewUser {
   password: string;
   role: Role;
   email?: string | null;
+  /** Start closed, to be approved by an administrator. */
+  pending?: boolean;
 }
 
 export async function createUser(db: Db, input: NewUser): Promise<PublicUser> {
@@ -90,8 +96,8 @@ export async function createUser(db: Db, input: NewUser): Promise<PublicUser> {
   const passwordHash = await hashPassword(input.password);
   try {
     const { rows } = await db.query<Row>(
-      `INSERT INTO users (id, username, password_hash, role, email) VALUES ($1, $2, $3, $4, $5) RETURNING ${COLUMNS}`,
-      [randomUUID(), username.data, passwordHash, role.data, email],
+      `INSERT INTO users (id, username, password_hash, role, email, pending) VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${COLUMNS}`,
+      [randomUUID(), username.data, passwordHash, role.data, email, input.pending === true],
     );
     return toPublic(rows[0] as Row);
   } catch (err) {
@@ -181,4 +187,13 @@ export async function activeAdminRecipients(db: Db): Promise<Recipient[]> {
     "SELECT id, username, email FROM users WHERE role = 'admin' AND NOT disabled AND notify_email AND email IS NOT NULL ORDER BY id",
   );
   return rows;
+}
+
+/** Opens a pending account. Returns the person, or null if there is no such pending account. */
+export async function approveUser(db: Db, id: string): Promise<PublicUser | null> {
+  const { rows } = await db.query<Row>(
+    `UPDATE users SET pending = FALSE, updated_at = now() WHERE id = $1 AND pending RETURNING ${COLUMNS}`,
+    [id],
+  );
+  return rows[0] ? toPublic(rows[0]) : null;
 }

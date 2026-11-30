@@ -12,12 +12,20 @@ import { checkTurnstile } from "../turnstile";
 import { EmailSchema } from "../mail";
 import { testMessage } from "../mailTemplates";
 import { clearFailures, failureCount, failureTtl, rateLimit, recordFailure } from "../redis";
-import { findUserById, findUserForLogin, setUserEmail, updatePasswordHash, UserError } from "../users";
+import { notifySignupRequested } from "../notify";
+import { createUser, findUserById, findUserForLogin, setUserEmail, updatePasswordHash, UserError } from "../users";
 
 const LoginSchema = z.object({
   username: z.string().min(1).max(64),
   password: z.string().min(1).max(128),
   /** The Cloudflare Turnstile token, when the bot check is on. */
+  turnstileToken: z.string().min(1).max(2048).optional(),
+});
+
+const RegisterSchema = z.object({
+  username: z.string().min(1).max(64),
+  password: z.string().min(1).max(128),
+  email: z.union([EmailSchema, z.null()]).optional(),
   turnstileToken: z.string().min(1).max(2048).optional(),
 });
 
@@ -48,7 +56,41 @@ export function authRouter(deps: AuthDeps): Router {
 
   // What the sign-in page needs to know before anyone is signed in. Only public values.
   router.get("/config", (_req, res) => {
-    res.json({ turnstileSiteKey: deps.turnstile?.siteKey ?? null, emailEnabled: deps.mailer !== null });
+    res.json({ turnstileSiteKey: deps.turnstile?.siteKey ?? null, emailEnabled: deps.mailer !== null, signupEnabled: deps.signup.enabled });
+  });
+
+  // People ask for an account themselves. It always starts as a read-only "viewer" and stays closed until an
+  // administrator approves it, so nobody can reach any data by signing up. Off unless ALLOW_SIGNUP=true.
+  router.post("/register", async (req, res) => {
+    const requestId = requestIdOf(req);
+    if (!deps.signup.enabled) return fail(req, res, "NOT_FOUND");
+    const parsed = RegisterSchema.safeParse(req.body);
+    if (!parsed.success) return fail(req, res, "VALIDATION_FAILED");
+
+    const limit = await rateLimit(redis, `${keyPrefix}register:ip:${req.ip ?? "unknown"}`, deps.signup.ipLimit, deps.signup.windowSeconds);
+    if (!limit.allowed) return tooManyRequests(res, requestId, limit.retryAfterSeconds);
+
+    if (deps.turnstile) {
+      const verdict = await checkTurnstile(deps.turnstile, parsed.data.turnstileToken, req.ip);
+      if (verdict !== "ok") return fail(req, res, "FORBIDDEN", [`bot_check_${verdict}`]);
+    }
+
+    try {
+      const user = await createUser(db, { username: parsed.data.username, password: parsed.data.password, role: "viewer", email: parsed.data.email ?? null, pending: true });
+      await appendAudit(db, {
+        actorId: null, action: "user_change", target: `user:${user.id}`, outcome: "success",
+        details: { action: "register", role: "viewer", hasEmail: user.email !== null, requestId: requestId ?? null },
+      });
+      notifySignupRequested(deps, req, { username: user.username });
+      res.status(201).json({ status: "pending" });
+    } catch (err) {
+      if (!(err instanceof UserError)) throw err;
+      if (err.code === "USERNAME_TAKEN") return fail(req, res, "CONFLICT", ["username: already taken"]);
+      if (err.code === "EMAIL_TAKEN") return fail(req, res, "CONFLICT", ["email: already used by another account"]);
+      if (err.code === "WEAK_PASSWORD") return fail(req, res, "VALIDATION_FAILED", err.issues.map((i) => `password: ${i}`));
+      if (err.code === "INVALID_EMAIL") return fail(req, res, "VALIDATION_FAILED", ["email: not a valid address"]);
+      return fail(req, res, "VALIDATION_FAILED", ["username: invalid"]);
+    }
   });
 
   router.post("/login", async (req, res) => {
@@ -114,6 +156,14 @@ export function authRouter(deps: AuthDeps): Router {
       });
       // Same response for every failure so the API never reveals which part was wrong.
       res.status(ERROR_CODES.UNAUTHENTICATED.status).json(apiError("UNAUTHENTICATED", requestId));
+      return;
+    }
+
+    // The password was right, but an administrator has not opened the account yet. Said plainly, because
+    // only the owner of the right password gets to see it.
+    if (user.pending) {
+      await appendAudit(db, { actorId: user.id, action: "login_failed", target: "login", outcome: "denied", details: { reason: "account_pending", requestId: requestId ?? null } });
+      fail(req, res, "FORBIDDEN", ["account_pending"]);
       return;
     }
 

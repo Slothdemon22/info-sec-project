@@ -39,6 +39,8 @@ export interface AuthDeps {
   apiLimits: ApiLimits;
   /** Prefix for rate-limit keys, so test runs never share counters. */
   keyPrefix: string;
+  /** Self sign-up: whether it is on, and how many requests one address may make per window. */
+  signup: { enabled: boolean; ipLimit: number; windowSeconds: number };
   /** Email sending, or null when it is off. */
   mailer: Mailer | null;
   /** Bot check on sign-in, or null when it is off. */
@@ -111,7 +113,7 @@ export function requireAuth(deps: AuthDeps): RequestHandler {
     const session = sid ? await deps.sessions.get(sid) : null;
     const user = session ? await findUserById(deps.db, session.userId) : null;
 
-    if (!sid || !session || !user || user.disabled) {
+    if (!sid || !session || !user || user.disabled || user.pending) {
       // A session for a missing or disabled user is dead weight: remove it.
       if (sid && session) await deps.sessions.destroy(sid);
       res.status(ERROR_CODES.UNAUTHENTICATED.status).json(apiError("UNAUTHENTICATED", requestIdOf(req)));

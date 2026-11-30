@@ -90,8 +90,9 @@ describe("templates", () => {
     expect(m.subject).toBe("Version 3 of Shop was rejected");
     expect(m.text).toContain("Encrypt the <public> flow");
     expect(m.html).toContain("Encrypt the &lt;public&gt; flow");
-    expect(m.html).not.toContain("Open PolicyTwin");
-    expect(reviewDecided({ model: "Shop", version: 3, decision: "approved", by: "boss", comment: null, link: "https://x.example/r" }).html).toContain("Open PolicyTwin");
+    expect(m.html).not.toContain("Open the review");
+    expect(m.html).not.toContain("<a href=");
+    expect(reviewDecided({ model: "Shop", version: 3, decision: "approved", by: "boss", comment: null, link: "https://x.example/r" }).html).toContain("Open the review");
   });
   it("carry no password, token or model content, only names, numbers and the reviewer's words", () => {
     const all = JSON.stringify([reviewRequested({ model: "Shop", version: 1, by: "kim", link: null }), testMessage({ username: "kim", link: null })]);

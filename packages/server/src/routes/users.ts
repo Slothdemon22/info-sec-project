@@ -7,7 +7,8 @@ import { withTransaction } from "../db";
 import { fail, isId, parseOr400 } from "../http";
 import { hashPassword } from "../passwords";
 import { EmailSchema } from "../mail";
-import { findUserById, listUsers, setUserEmail, updatePasswordHash, UserError, createUser } from "../users";
+import { notifyAccountApproved } from "../notify";
+import { approveUser, findUserById, listUsers, setUserEmail, updatePasswordHash, UserError, createUser } from "../users";
 import { checkPassword } from "@policytwin/shared";
 
 const CreateSchema = z.object({
@@ -21,8 +22,9 @@ const UpdateSchema = z
   .object({
     role: z.enum(ROLES).optional(), disabled: z.boolean().optional(),
     email: z.union([EmailSchema, z.null()]).optional(), notifyEmail: z.boolean().optional(),
+    approved: z.literal(true).optional(),
   })
-  .refine((v) => v.role !== undefined || v.disabled !== undefined || v.email !== undefined || v.notifyEmail !== undefined, { message: "Provide role, disabled, email or notifyEmail." });
+  .refine((v) => v.role !== undefined || v.disabled !== undefined || v.email !== undefined || v.notifyEmail !== undefined || v.approved !== undefined, { message: "Provide role, disabled, email, notifyEmail or approved." });
 
 const PasswordSchema = z.object({ password: z.string().min(1).max(128) });
 
@@ -109,13 +111,18 @@ export function usersRouter(deps: AuthDeps): Router {
       }
     }
 
+    if (body.approved === true) {
+      const opened = await approveUser(db, id);
+      if (opened) notifyAccountApproved(deps, req, { userId: opened.id, username: opened.username, role: opened.role });
+    }
+
     if (body.disabled === true) await sessions.destroyAllForUser(id);
     await appendAudit(db, {
       actorId: admin.id,
       action: "user_change",
       target: `user:${id}`,
       outcome: "success",
-      details: { action: "update", role: body.role ?? null, disabled: body.disabled ?? null, emailChanged: body.email !== undefined, requestId: requestIdOf(req) ?? null },
+      details: { action: "update", role: body.role ?? null, disabled: body.disabled ?? null, emailChanged: body.email !== undefined, approved: body.approved === true, requestId: requestIdOf(req) ?? null },
     });
     res.json(await findUserById(db, id));
   });

@@ -26,6 +26,11 @@ export interface AppOptions {
   redisPrefix?: string;
   /** Email through Resend for review notifications. Defaults to RESEND_API_KEY, MAIL_FROM and PUBLIC_URL; null switches it off. */
   mail?: MailConfig | null;
+  /** Lets people ask for an account themselves (it stays closed until an administrator approves it). Defaults to ALLOW_SIGNUP=true. */
+  allowSignup?: boolean;
+  /** Account requests per client address per window (default 5 per hour). */
+  signupIpLimit?: number;
+  signupWindowSeconds?: number;
   /** Cloudflare Turnstile bot check on sign-in. Defaults to the TURNSTILE_* variables; null switches it off. */
   turnstile?: TurnstileConfig | null;
   /** Number of proxies in front of the server, so the real client address is used for rate limits. Defaults to TRUST_PROXY, then none. */
@@ -58,6 +63,11 @@ export function createAuthDeps(db: Db, redis: Redis, options: AppOptions = {}): 
     apiLimits: { ipLimit: options.apiIpLimit ?? 600, windowSeconds: options.apiWindowSeconds ?? 60 },
     keyPrefix: options.redisPrefix ?? "",
     turnstile: options.turnstile === undefined ? turnstileFromEnv() : options.turnstile,
+    signup: {
+      enabled: options.allowSignup ?? process.env.ALLOW_SIGNUP === "true",
+      ipLimit: options.signupIpLimit ?? 5,
+      windowSeconds: options.signupWindowSeconds ?? 3600,
+    },
     mailer: (() => {
       const config = options.mail === undefined ? mailFromEnv() : options.mail;
       return config ? createMailer(config) : null;
