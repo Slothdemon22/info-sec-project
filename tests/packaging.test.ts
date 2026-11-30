@@ -134,6 +134,10 @@ describe("web server", () => {
     const csp = res.headers.get("content-security-policy")!;
     expect(csp).toMatch(/script-src 'self'/);
     expect(csp).not.toMatch(/unsafe-eval|script-src[^;]*unsafe-inline/);
+    // Only Cloudflare's bot check may be loaded or framed from elsewhere.
+    expect(csp).toMatch(/script-src 'self' https:\/\/challenges\.cloudflare\.com;/);
+    expect(csp).toMatch(/frame-src https:\/\/challenges\.cloudflare\.com;/);
+    expect(csp).not.toMatch(/\*|https:(?!\/\/challenges)/);
   });
 
   it("forwards /api with its method, path, body and cookie, and returns the answer unchanged", async () => {
