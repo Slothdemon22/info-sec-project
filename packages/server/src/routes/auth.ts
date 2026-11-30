@@ -9,6 +9,7 @@ import {
 import { fail } from "../http";
 import { dummyHash, hashPassword, needsRehash, verifyPassword } from "../passwords";
 import { checkTurnstile } from "../turnstile";
+import { codeMatches, CODE_MAX_LENGTH, signupMode } from "../signupCode";
 import { EmailSchema } from "../mail";
 import { testMessage } from "../mailTemplates";
 import { clearFailures, failureCount, failureTtl, rateLimit, recordFailure } from "../redis";
@@ -27,6 +28,8 @@ const RegisterSchema = z.object({
   password: z.string().min(1).max(128),
   email: z.union([EmailSchema, z.null()]).optional(),
   turnstileToken: z.string().min(1).max(2048).optional(),
+  /** The access code, if the person has one. */
+  code: z.string().max(CODE_MAX_LENGTH).optional(),
 });
 
 const EmailChangeSchema = z
@@ -56,14 +59,14 @@ export function authRouter(deps: AuthDeps): Router {
 
   // What the sign-in page needs to know before anyone is signed in. Only public values.
   router.get("/config", (_req, res) => {
-    res.json({ turnstileSiteKey: deps.turnstile?.siteKey ?? null, emailEnabled: deps.mailer !== null, signupEnabled: deps.signup.enabled });
+    res.json({ turnstileSiteKey: deps.turnstile?.siteKey ?? null, emailEnabled: deps.mailer !== null, signupEnabled: deps.signup.enabled || deps.signup.code !== null, signupMode: signupMode(deps.signup.enabled, deps.signup.code) });
   });
 
   // People ask for an account themselves. It always starts as a read-only "viewer" and stays closed until an
   // administrator approves it, so nobody can reach any data by signing up. Off unless ALLOW_SIGNUP=true.
   router.post("/register", async (req, res) => {
     const requestId = requestIdOf(req);
-    if (!deps.signup.enabled) return fail(req, res, "NOT_FOUND");
+    if (!deps.signup.enabled && !deps.signup.code) return fail(req, res, "NOT_FOUND");
     const parsed = RegisterSchema.safeParse(req.body);
     if (!parsed.success) return fail(req, res, "VALIDATION_FAILED");
 
@@ -75,14 +78,37 @@ export function authRouter(deps: AuthDeps): Router {
       if (verdict !== "ok") return fail(req, res, "FORBIDDEN", [`bot_check_${verdict}`]);
     }
 
+    // With the right code the account opens at once. A wrong code is refused (never quietly turned into a
+    // request), and without a code a request needs approval, if that is allowed.
+    const given = parsed.data.code?.trim() ?? "";
+    let instant = false;
+    if (given !== "") {
+      if (!deps.signup.code || !codeMatches(deps.signup.code.code, given)) {
+        await appendAudit(db, { actorId: null, action: "user_change", target: "register", outcome: "denied", details: { action: "register", reason: "invalid_code", requestId: requestId ?? null } });
+        return fail(req, res, "FORBIDDEN", ["invalid_code"]);
+      }
+      instant = true;
+    } else if (!deps.signup.enabled) {
+      return fail(req, res, "FORBIDDEN", ["code_required"]);
+    }
+    const role = instant ? deps.signup.code!.role : "viewer";
+
     try {
-      const user = await createUser(db, { username: parsed.data.username, password: parsed.data.password, role: "viewer", email: parsed.data.email ?? null, pending: true });
+      const user = await createUser(db, { username: parsed.data.username, password: parsed.data.password, role, email: parsed.data.email ?? null, pending: !instant });
       await appendAudit(db, {
-        actorId: null, action: "user_change", target: `user:${user.id}`, outcome: "success",
-        details: { action: "register", role: "viewer", hasEmail: user.email !== null, requestId: requestId ?? null },
+        actorId: instant ? user.id : null, action: "user_change", target: `user:${user.id}`, outcome: "success",
+        details: { action: "register", via: instant ? "code" : "request", role, hasEmail: user.email !== null, requestId: requestId ?? null },
       });
-      notifySignupRequested(deps, req, { username: user.username });
-      res.status(201).json({ status: "pending" });
+      if (!instant) {
+        notifySignupRequested(deps, req, { username: user.username });
+        res.status(201).json({ status: "pending" });
+        return;
+      }
+      // Signed in straight away, the same way a sign-in would.
+      const sid = await sessions.create(user.id);
+      const session = await sessions.get(sid);
+      setSessionCookie(res, config, sid);
+      res.status(201).json({ status: "active", username: user.username, role: user.role, email: user.email, notifyEmail: user.notifyEmail, csrfToken: session?.csrfToken });
     } catch (err) {
       if (!(err instanceof UserError)) throw err;
       if (err.code === "USERNAME_TAKEN") return fail(req, res, "CONFLICT", ["username: already taken"]);

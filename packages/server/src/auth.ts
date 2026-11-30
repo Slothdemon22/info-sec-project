@@ -4,6 +4,7 @@ import { appendAudit } from "./audit";
 import type { Db } from "./db";
 import type { Redis, SessionStore } from "./redis";
 import type { Mailer } from "./mail";
+import type { CodeConfig } from "./signupCode";
 import type { TurnstileConfig } from "./turnstile";
 import { findUserById, type PublicUser } from "./users";
 
@@ -40,7 +41,7 @@ export interface AuthDeps {
   /** Prefix for rate-limit keys, so test runs never share counters. */
   keyPrefix: string;
   /** Self sign-up: whether it is on, and how many requests one address may make per window. */
-  signup: { enabled: boolean; ipLimit: number; windowSeconds: number };
+  signup: { enabled: boolean; code: CodeConfig | null; ipLimit: number; windowSeconds: number };
   /** Email sending, or null when it is off. */
   mailer: Mailer | null;
   /** Bot check on sign-in, or null when it is off. */

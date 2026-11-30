@@ -1,6 +1,7 @@
 import type { Db } from "./db";
 import { buildAuthConfig, type AuthDeps } from "./auth";
 import type { ErrorLogger } from "./errors";
+import { codeFromEnv, type CodeConfig } from "./signupCode";
 import { createMailer, mailFromEnv, type MailConfig } from "./mail";
 import { turnstileFromEnv, type TurnstileConfig } from "./turnstile";
 import { createSessionStore, DEFAULT_SESSION_OPTIONS, type Redis } from "./redis";
@@ -28,6 +29,8 @@ export interface AppOptions {
   mail?: MailConfig | null;
   /** Lets people ask for an account themselves (it stays closed until an administrator approves it). Defaults to ALLOW_SIGNUP=true. */
   allowSignup?: boolean;
+  /** Sign-up by access code: a person who gives the code gets an open account at once. Defaults to SIGNUP_CODE and SIGNUP_CODE_ROLE; null switches it off. */
+  signupCode?: CodeConfig | null;
   /** Account requests per client address per window (default 5 per hour). */
   signupIpLimit?: number;
   signupWindowSeconds?: number;
@@ -65,6 +68,7 @@ export function createAuthDeps(db: Db, redis: Redis, options: AppOptions = {}): 
     turnstile: options.turnstile === undefined ? turnstileFromEnv() : options.turnstile,
     signup: {
       enabled: options.allowSignup ?? process.env.ALLOW_SIGNUP === "true",
+      code: options.signupCode === undefined ? codeFromEnv() : options.signupCode,
       ipLimit: options.signupIpLimit ?? 5,
       windowSeconds: options.signupWindowSeconds ?? 3600,
     },
