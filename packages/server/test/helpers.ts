@@ -5,6 +5,8 @@ import { migrate, openDb, type Db } from "../src/db";
 import { openRedis, type Redis } from "../src/redis";
 
 loadEnv();
+// Tests never run the bot check, even when a developer's .env holds the real Turnstile keys.
+for (const key of ["TURNSTILE_SECRET_KEY", "TURNSTILE_SITE_KEY", "TURNSTILE_HOSTNAMES"]) delete process.env[key];
 
 export interface TestDb {
   db: Db;

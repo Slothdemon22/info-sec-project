@@ -1,6 +1,7 @@
 import type { Db } from "./db";
 import { buildAuthConfig, type AuthDeps } from "./auth";
 import type { ErrorLogger } from "./errors";
+import { turnstileFromEnv, type TurnstileConfig } from "./turnstile";
 import { createSessionStore, DEFAULT_SESSION_OPTIONS, type Redis } from "./redis";
 
 export interface AppOptions {
@@ -22,6 +23,8 @@ export interface AppOptions {
   logError?: ErrorLogger;
   /** Prefix for rate-limit keys in Redis. Tests use a unique one per run. */
   redisPrefix?: string;
+  /** Cloudflare Turnstile bot check on sign-in. Defaults to the TURNSTILE_* variables; null switches it off. */
+  turnstile?: TurnstileConfig | null;
   /** Number of proxies in front of the server, so the real client address is used for rate limits. Defaults to TRUST_PROXY, then none. */
   trustProxy?: number | false;
   /** Extra allowed browser origins. Defaults to the comma-separated ALLOWED_ORIGINS variable. */
@@ -51,6 +54,7 @@ export function createAuthDeps(db: Db, redis: Redis, options: AppOptions = {}): 
     },
     apiLimits: { ipLimit: options.apiIpLimit ?? 600, windowSeconds: options.apiWindowSeconds ?? 60 },
     keyPrefix: options.redisPrefix ?? "",
+    turnstile: options.turnstile === undefined ? turnstileFromEnv() : options.turnstile,
     allowedOrigins: options.allowedOrigins ?? originsFromEnv(),
   };
 }

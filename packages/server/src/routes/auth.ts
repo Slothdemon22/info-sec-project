@@ -6,13 +6,17 @@ import {
   clearSessionCookie, currentCsrfToken, currentUser, readSessionId, requestIdOf, requireAuth,
   setSessionCookie, type AuthDeps,
 } from "../auth";
+import { fail } from "../http";
 import { dummyHash, hashPassword, needsRehash, verifyPassword } from "../passwords";
+import { checkTurnstile } from "../turnstile";
 import { clearFailures, failureCount, failureTtl, rateLimit, recordFailure } from "../redis";
 import { findUserForLogin, updatePasswordHash } from "../users";
 
 const LoginSchema = z.object({
   username: z.string().min(1).max(64),
   password: z.string().min(1).max(128),
+  /** The Cloudflare Turnstile token, when the bot check is on. */
+  turnstileToken: z.string().min(1).max(2048).optional(),
 });
 
 const PasswordChangeSchema = z.object({
@@ -36,6 +40,11 @@ export function authRouter(deps: AuthDeps): Router {
     next();
   });
 
+  // What the sign-in page needs to know before anyone is signed in. Only public values.
+  router.get("/config", (_req, res) => {
+    res.json({ turnstileSiteKey: deps.turnstile?.siteKey ?? null });
+  });
+
   router.post("/login", async (req, res) => {
     const requestId = requestIdOf(req);
     const parsed = LoginSchema.safeParse(req.body);
@@ -56,6 +65,20 @@ export function authRouter(deps: AuthDeps): Router {
       }
       tooManyRequests(res, requestId, ip.retryAfterSeconds);
       return;
+    }
+
+    // 1b. Bot check, when on. After the address limit and before anything is looked up, so a bot
+    // costs a Cloudflare call at most, and never touches a username's lockout counter.
+    if (deps.turnstile) {
+      const verdict = await checkTurnstile(deps.turnstile, parsed.data.turnstileToken, req.ip);
+      if (verdict !== "ok") {
+        await appendAudit(db, {
+          actorId: null, action: "login_failed", target: "login", outcome: "denied",
+          details: { reason: `bot_check_${verdict}`, requestId: requestId ?? null },
+        });
+        fail(req, res, "FORBIDDEN", [`bot_check_${verdict}`]);
+        return;
+      }
     }
 
     // 2. Per-username lockout. It is keyed on the name that was typed, whether or not the account
