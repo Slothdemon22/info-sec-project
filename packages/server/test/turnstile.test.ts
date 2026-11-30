@@ -73,9 +73,9 @@ describe("sign-in with the bot check on", () => {
     const app = withCheck(verifier());
     const res = await request(app).get("/api/auth/config");
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ turnstileSiteKey: SITE });
+    expect(res.body).toMatchObject({ turnstileSiteKey: SITE });
     expect(JSON.stringify(res.body)).not.toContain(SECRET);
-    expect((await request(makeApp(t, { turnstile: null })).get("/api/auth/config")).body).toEqual({ turnstileSiteKey: null });
+    expect((await request(makeApp(t, { turnstile: null })).get("/api/auth/config")).body).toMatchObject({ turnstileSiteKey: null });
   });
 
   it("refuses a sign-in with no token, a bad token or a token for another site, even with the right password", async () => {

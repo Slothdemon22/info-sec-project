@@ -9,8 +9,10 @@ import {
 import { fail } from "../http";
 import { dummyHash, hashPassword, needsRehash, verifyPassword } from "../passwords";
 import { checkTurnstile } from "../turnstile";
+import { EmailSchema } from "../mail";
+import { testMessage } from "../mailTemplates";
 import { clearFailures, failureCount, failureTtl, rateLimit, recordFailure } from "../redis";
-import { findUserForLogin, updatePasswordHash } from "../users";
+import { findUserById, findUserForLogin, setUserEmail, updatePasswordHash, UserError } from "../users";
 
 const LoginSchema = z.object({
   username: z.string().min(1).max(64),
@@ -18,6 +20,10 @@ const LoginSchema = z.object({
   /** The Cloudflare Turnstile token, when the bot check is on. */
   turnstileToken: z.string().min(1).max(2048).optional(),
 });
+
+const EmailChangeSchema = z
+  .object({ email: z.union([EmailSchema, z.null()]).optional(), notifyEmail: z.boolean().optional() })
+  .refine((v) => v.email !== undefined || v.notifyEmail !== undefined, { message: "Provide email or notifyEmail." });
 
 const PasswordChangeSchema = z.object({
   currentPassword: z.string().min(1).max(128),
@@ -42,7 +48,7 @@ export function authRouter(deps: AuthDeps): Router {
 
   // What the sign-in page needs to know before anyone is signed in. Only public values.
   router.get("/config", (_req, res) => {
-    res.json({ turnstileSiteKey: deps.turnstile?.siteKey ?? null });
+    res.json({ turnstileSiteKey: deps.turnstile?.siteKey ?? null, emailEnabled: deps.mailer !== null });
   });
 
   router.post("/login", async (req, res) => {
@@ -152,7 +158,47 @@ export function authRouter(deps: AuthDeps): Router {
 
   router.get("/me", requireAuth(deps), (_req, res) => {
     const user = currentUser(res);
-    res.json({ username: user.username, role: user.role, csrfToken: currentCsrfToken(res) });
+    res.json({ username: user.username, role: user.role, email: user.email, notifyEmail: user.notifyEmail, csrfToken: currentCsrfToken(res) });
+  });
+
+  // Your own email address and whether you want notifications. An address is optional and never needed to sign in.
+  router.put("/email", requireAuth(deps), async (req, res) => {
+    const requestId = requestIdOf(req);
+    const body = EmailChangeSchema.safeParse(req.body);
+    if (!body.success) return fail(req, res, "VALIDATION_FAILED", ["email: a valid address, or null to remove it"]);
+    const user = currentUser(res);
+    try {
+      const updated = await setUserEmail(db, user.id, body.data);
+      if (!updated) return fail(req, res, "NOT_FOUND");
+      await appendAudit(db, {
+        actorId: user.id, action: "user_change", target: `user:${user.id}`, outcome: "success",
+        details: { action: "email", hasEmail: updated.email !== null, notifyEmail: updated.notifyEmail, requestId: requestId ?? null },
+      });
+      res.json({ email: updated.email, notifyEmail: updated.notifyEmail });
+    } catch (err) {
+      if (err instanceof UserError && err.code === "EMAIL_TAKEN") return fail(req, res, "CONFLICT", ["email: already used by another account"]);
+      if (err instanceof UserError && err.code === "INVALID_EMAIL") return fail(req, res, "VALIDATION_FAILED", ["email: not a valid address"]);
+      throw err;
+    }
+  });
+
+  // Sends a test message to your saved address, so you can check notifications will arrive. A few per hour.
+  router.post("/email/test", requireAuth(deps), async (req, res) => {
+    const requestId = requestIdOf(req);
+    const user = currentUser(res);
+    if (!deps.mailer) return fail(req, res, "CONFLICT", ["mail: email is not set up on this server"]);
+    const me = await findUserById(db, user.id);
+    if (!me?.email) return fail(req, res, "CONFLICT", ["email: save an email address first"]);
+    const limit = await rateLimit(redis, `${keyPrefix}mail:test:${user.id}`, 3, 3600);
+    if (!limit.allowed) return tooManyRequests(res, requestId, limit.retryAfterSeconds);
+    try {
+      await deps.mailer.send({ ...testMessage({ username: me.username, link: deps.mailer.publicUrl }), to: me.email });
+    } catch {
+      await appendAudit(db, { actorId: user.id, action: "admin_action", target: "mail", outcome: "failure", details: { event: "test", requestId: requestId ?? null } });
+      return fail(req, res, "CONFLICT", ["mail: the message could not be sent, try again later"]);
+    }
+    await appendAudit(db, { actorId: user.id, action: "admin_action", target: "mail", outcome: "success", details: { event: "test", requestId: requestId ?? null } });
+    res.json({ status: "sent" });
   });
 
   // Change your own password. All sessions end afterwards, including this one.

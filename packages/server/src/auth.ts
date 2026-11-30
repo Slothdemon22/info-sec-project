@@ -3,6 +3,7 @@ import { apiError, can, ERROR_CODES, type Permission } from "@policytwin/shared"
 import { appendAudit } from "./audit";
 import type { Db } from "./db";
 import type { Redis, SessionStore } from "./redis";
+import type { Mailer } from "./mail";
 import type { TurnstileConfig } from "./turnstile";
 import { findUserById, type PublicUser } from "./users";
 
@@ -38,6 +39,8 @@ export interface AuthDeps {
   apiLimits: ApiLimits;
   /** Prefix for rate-limit keys, so test runs never share counters. */
   keyPrefix: string;
+  /** Email sending, or null when it is off. */
+  mailer: Mailer | null;
   /** Bot check on sign-in, or null when it is off. */
   turnstile: TurnstileConfig | null;
   /** Extra browser origins (besides the request's own host) allowed to make state-changing calls. */

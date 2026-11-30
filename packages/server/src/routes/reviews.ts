@@ -5,6 +5,7 @@ import { latestRun, loadVersion } from "../analysis";
 import { appendAudit } from "../audit";
 import { currentUser, denyAccess, requestIdOf, requirePermission, type AuthDeps } from "../auth";
 import { hashOf } from "../canonical";
+import { notifyReviewDecided, notifyReviewRequested } from "../notify";
 import { fail, isId, parseOr400 } from "../http";
 import { getModelSummary } from "../models";
 import { decideReview, getReview, listReviews, submitReview, type ReviewStatus } from "../reviews";
@@ -59,6 +60,7 @@ export function reviewsRouter(deps: AuthDeps): Router {
       outcome: "success",
       details: { version: version.version, reviewId: outcome.reviewId, analysisId: run.id, requestId: requestIdOf(req) ?? null },
     });
+    notifyReviewRequested(deps, req, { modelName: model.name, version: version.version, submitterId: user.id, submitterName: user.username });
     res.status(201).json(await getReview(db, outcome.reviewId));
   });
 
@@ -88,6 +90,13 @@ export function reviewsRouter(deps: AuthDeps): Router {
         hasComment: comment !== null, requestId: requestIdOf(req) ?? null,
       },
     });
+    const model = await getModelSummary(db, outcome.modelId);
+    if (model) {
+      notifyReviewDecided(deps, req, {
+        modelId: model.id, modelName: model.name, version: outcome.version, decision: outcome.status,
+        deciderId: user.id, deciderName: user.username, comment, submitterId: outcome.submittedBy, ownerId: model.ownerId,
+      });
+    }
     res.json(await getReview(db, id));
   });
 

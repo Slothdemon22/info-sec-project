@@ -37,7 +37,7 @@ export async function submitReview(db: Db, versionId: string, userId: string): P
 }
 
 export type DecisionOutcome =
-  | { result: "decided"; status: Exclude<ReviewStatus, "submitted">; versionId: string; version: number; modelId: string }
+  | { result: "decided"; status: Exclude<ReviewStatus, "submitted">; versionId: string; version: number; modelId: string; submittedBy: string }
   | { result: "not_found" }
   | { result: "not_open" }
   | { result: "self_review" };
@@ -68,7 +68,7 @@ export async function decideReview(
       [reviewId, status, deciderId, comment],
     );
     await tx.query("UPDATE model_versions SET status = $2 WHERE id = $1", [row.model_version_id, status]);
-    return { result: "decided", status, versionId: row.model_version_id, version: row.version, modelId: row.model_id };
+    return { result: "decided", status, versionId: row.model_version_id, version: row.version, modelId: row.model_id, submittedBy: row.submitted_by };
   });
 }
 

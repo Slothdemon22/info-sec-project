@@ -6,18 +6,23 @@ import { currentUser, requestIdOf, requirePermission, type AuthDeps } from "../a
 import { withTransaction } from "../db";
 import { fail, isId, parseOr400 } from "../http";
 import { hashPassword } from "../passwords";
-import { findUserById, listUsers, updatePasswordHash, UserError, createUser } from "../users";
+import { EmailSchema } from "../mail";
+import { findUserById, listUsers, setUserEmail, updatePasswordHash, UserError, createUser } from "../users";
 import { checkPassword } from "@policytwin/shared";
 
 const CreateSchema = z.object({
   username: z.string().min(1).max(64),
   password: z.string().min(1).max(128),
   role: z.enum(ROLES),
+  email: z.union([EmailSchema, z.null()]).optional(),
 });
 
 const UpdateSchema = z
-  .object({ role: z.enum(ROLES).optional(), disabled: z.boolean().optional() })
-  .refine((v) => v.role !== undefined || v.disabled !== undefined, { message: "Provide role or disabled." });
+  .object({
+    role: z.enum(ROLES).optional(), disabled: z.boolean().optional(),
+    email: z.union([EmailSchema, z.null()]).optional(), notifyEmail: z.boolean().optional(),
+  })
+  .refine((v) => v.role !== undefined || v.disabled !== undefined || v.email !== undefined || v.notifyEmail !== undefined, { message: "Provide role, disabled, email or notifyEmail." });
 
 const PasswordSchema = z.object({ password: z.string().min(1).max(128) });
 
@@ -50,6 +55,8 @@ export function usersRouter(deps: AuthDeps): Router {
     } catch (err) {
       if (!(err instanceof UserError)) throw err;
       if (err.code === "USERNAME_TAKEN") fail(req, res, "CONFLICT");
+      else if (err.code === "EMAIL_TAKEN") fail(req, res, "CONFLICT", ["email: already used by another account"]);
+      else if (err.code === "INVALID_EMAIL") fail(req, res, "VALIDATION_FAILED", ["email: not a valid address"]);
       else if (err.code === "WEAK_PASSWORD") fail(req, res, "VALIDATION_FAILED", err.issues.map((i) => `password: ${i}`));
       else fail(req, res, "VALIDATION_FAILED", [err.code === "INVALID_ROLE" ? "role: invalid" : "username: invalid"]);
     }
@@ -93,13 +100,22 @@ export function usersRouter(deps: AuthDeps): Router {
     if (outcome === "not_found") return fail(req, res, "NOT_FOUND");
     if (outcome !== "ok") return fail(req, res, "CONFLICT");
 
+    if (body.email !== undefined || body.notifyEmail !== undefined) {
+      try {
+        await setUserEmail(db, id, { email: body.email, notifyEmail: body.notifyEmail });
+      } catch (err) {
+        if (err instanceof UserError && err.code === "EMAIL_TAKEN") return fail(req, res, "CONFLICT", ["email: already used by another account"]);
+        throw err;
+      }
+    }
+
     if (body.disabled === true) await sessions.destroyAllForUser(id);
     await appendAudit(db, {
       actorId: admin.id,
       action: "user_change",
       target: `user:${id}`,
       outcome: "success",
-      details: { action: "update", role: body.role ?? null, disabled: body.disabled ?? null, requestId: requestIdOf(req) ?? null },
+      details: { action: "update", role: body.role ?? null, disabled: body.disabled ?? null, emailChanged: body.email !== undefined, requestId: requestIdOf(req) ?? null },
     });
     res.json(await findUserById(db, id));
   });

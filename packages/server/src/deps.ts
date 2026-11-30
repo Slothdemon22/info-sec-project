@@ -1,6 +1,7 @@
 import type { Db } from "./db";
 import { buildAuthConfig, type AuthDeps } from "./auth";
 import type { ErrorLogger } from "./errors";
+import { createMailer, mailFromEnv, type MailConfig } from "./mail";
 import { turnstileFromEnv, type TurnstileConfig } from "./turnstile";
 import { createSessionStore, DEFAULT_SESSION_OPTIONS, type Redis } from "./redis";
 
@@ -23,6 +24,8 @@ export interface AppOptions {
   logError?: ErrorLogger;
   /** Prefix for rate-limit keys in Redis. Tests use a unique one per run. */
   redisPrefix?: string;
+  /** Email through Resend for review notifications. Defaults to RESEND_API_KEY, MAIL_FROM and PUBLIC_URL; null switches it off. */
+  mail?: MailConfig | null;
   /** Cloudflare Turnstile bot check on sign-in. Defaults to the TURNSTILE_* variables; null switches it off. */
   turnstile?: TurnstileConfig | null;
   /** Number of proxies in front of the server, so the real client address is used for rate limits. Defaults to TRUST_PROXY, then none. */
@@ -55,6 +58,10 @@ export function createAuthDeps(db: Db, redis: Redis, options: AppOptions = {}): 
     apiLimits: { ipLimit: options.apiIpLimit ?? 600, windowSeconds: options.apiWindowSeconds ?? 60 },
     keyPrefix: options.redisPrefix ?? "",
     turnstile: options.turnstile === undefined ? turnstileFromEnv() : options.turnstile,
+    mailer: (() => {
+      const config = options.mail === undefined ? mailFromEnv() : options.mail;
+      return config ? createMailer(config) : null;
+    })(),
     allowedOrigins: options.allowedOrigins ?? originsFromEnv(),
   };
 }
