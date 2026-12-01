@@ -132,24 +132,26 @@ describe("sign-up page", () => {
 
   it("sets its own tab title", async () => {
     renderRegister({ me: null, signupEnabled: true });
-    await screen.findByText("Ask for an account", { selector: "h2" });
+    await screen.findByText("Ask for an account", { selector: "h1" });
     expect(document.title).toBe("Ask for an account · PolicyTwin");
   });
 });
 
 describe("bar above the sign-in and sign-up pages", () => {
-  it("shows the name and a link to each page when sign-up is possible", async () => {
+  it("is the front page's bar: its sections, then sign-in and the way to get access, with this page marked", async () => {
     renderRegister({ me: null, signupMode: "approval" });
-    const nav = await screen.findByRole("navigation", { name: "Account" });
-    const links = Array.from(nav.querySelectorAll("a")).map((a) => a.textContent);
-    expect(links).toEqual(["Sign in", "Get access"]);
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    const links = Array.from(nav.querySelectorAll("a"));
+    expect(links.map((a) => a.textContent)).toEqual(["How it works", "Try it", "Security", "Sign in", "Get access"]);
+    expect(links.slice(0, 3).map((a) => a.getAttribute("href"))).toEqual(["/#how", "/#try", "/#security"]); // back to the front page's sections
     expect(nav.querySelector("[aria-current=page]")?.textContent).toBe("Get access");
+    expect(screen.getByRole("link", { name: "PolicyTwin, front page" }).getAttribute("href")).toBe("/");
   });
 
-  it("offers only the sign-in link when sign-up is off", async () => {
+  it("leaves out the way to get access when sign-up is off", async () => {
     renderRegister({ me: null, signupMode: "off" }, "/login");
-    const nav = await screen.findByRole("navigation", { name: "Account" });
-    expect(Array.from(nav.querySelectorAll("a")).map((a) => a.textContent)).toEqual(["Sign in"]);
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect(Array.from(nav.querySelectorAll("a")).map((a) => a.textContent)).toEqual(["How it works", "Try it", "Security", "Sign in"]);
   });
 });
 
@@ -223,12 +225,14 @@ describe("sign-up with an access code", () => {
 describe("sign-in page and sign-up", () => {
   it("offers the way to ask for an account only when sign-up is on", async () => {
     renderRegister({ me: null, signupEnabled: true }, "/login");
-    expect((await screen.findByRole("link", { name: "Ask for one" }) as HTMLAnchorElement).getAttribute("href")).toBe("/register");
+    const links = await screen.findAllByRole("link", { name: "Get access" });
+    expect(links.length).toBe(2); // in the bar, and under the form
+    for (const link of links) expect(link.getAttribute("href")).toBe("/register");
   });
   it("hides it when sign-up is off", async () => {
     renderRegister({ me: null, signupEnabled: false }, "/login");
     await screen.findByLabelText(/^username/i);
-    expect(screen.queryByRole("link", { name: "Ask for one" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Get access" })).toBeNull();
   });
 });
 

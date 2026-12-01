@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Badge, Button, Group, Modal, NativeSelect, Paper, SimpleGrid, Stack, Switch, Text, TextInput, Title } from "@mantine/core";
 import { useComputedColorScheme } from "@mantine/core";
+import { DIAGRAM_COLOR } from "../theme";
 import type { Component, DataFlow } from "@policytwin/shared";
 import { EditorBar, EditorNotices } from "../components/EditorBar";
 import { DiagramCanvas, type Selection } from "../components/DiagramCanvas";
@@ -224,9 +225,10 @@ export function Diagram() {
         </Group>
         <EditorBar />
         <Group gap="xs">
-          <Badge variant="dot" color="green">Encrypted flow</Badge>
-          <Badge variant="dot" color="red">Unencrypted flow</Badge>
-          <Badge variant="dot" color="yellow">Trust boundary</Badge>
+          {/* The dots use the canvas colours themselves, so the legend always matches the drawing. */}
+          <Badge variant="dot" color={DIAGRAM_COLOR.flowSecure}>Encrypted flow</Badge>
+          <Badge variant="dot" color={DIAGRAM_COLOR.flowInsecure}>Unencrypted flow</Badge>
+          <Badge variant="dot" color={DIAGRAM_COLOR.boundary}>Trust boundary</Badge>
         </Group>
       </Group>
 

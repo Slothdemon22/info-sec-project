@@ -7,10 +7,10 @@ import { SEVERITY_COLOR, SEVERITY_LABEL, STATUS_COLOR, STATUS_LABEL, type Versio
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm" mb="md">
+    <Group justify="space-between" align="flex-end" wrap="wrap" gap="sm" mb="lg" pb="md" style={{ borderBottom: "1px solid var(--site-line)" }}>
       <div style={{ minWidth: 0 }}>
-        <Title order={2} fz={{ base: "xl", sm: "h2" }}>{title}</Title>
-        {subtitle && <Text c="dimmed" size="sm">{subtitle}</Text>}
+        <Title order={2} fz={{ base: 30, sm: 42 }}>{title}</Title>
+        {subtitle && <Text c="dimmed" size="md" mt={6}>{subtitle}</Text>}
       </div>
       {actions && <Group gap="xs">{actions}</Group>}
     </Group>
@@ -19,7 +19,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 
 export function SeverityBadge({ severity, score }: { severity: Severity; score?: number }) {
   return (
-    <Badge color={SEVERITY_COLOR[severity]} variant="filled" style={{ whiteSpace: "nowrap" }}>
+    <Badge color={SEVERITY_COLOR[severity]} variant="light" style={{ whiteSpace: "nowrap" }}>
       {SEVERITY_LABEL[severity]}
       {score !== undefined ? ` (${score})` : ""}
     </Badge>
@@ -38,8 +38,8 @@ export function StatusBadge({ status }: { status: string }) {
 export function StatCard({ label, value, tone }: { label: string; value: ReactNode; tone?: string }) {
   return (
     <Paper p="md">
-      <Text size="xs" c="dimmed" tt="uppercase">{label}</Text>
-      <Text fz={28} fw={700} c={tone}>{value}</Text>
+      <Text size="sm" c="dimmed">{label}</Text>
+      <Text fz={30} fw={800} c={tone} className="pt-figure">{value}</Text>
     </Paper>
   );
 }

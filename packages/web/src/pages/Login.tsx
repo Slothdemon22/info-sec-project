@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { Alert, Anchor, Button, Center, Paper, PasswordInput, Stack, Text, TextInput, Title } from "@mantine/core";
+import { Alert, Anchor, Button, Paper, PasswordInput, Stack, Text, TextInput, Title } from "@mantine/core";
 import { ApiRequestError, friendlyMessage } from "../api";
 import { useAuth } from "../auth";
-import { PublicHeader } from "../components/PublicHeader";
+import { AuthLayout } from "../site/AuthLayout";
 import { BotCheck } from "../components/BotCheck";
 import { FullPageLoader } from "../components/guards";
 import { documentTitle } from "../lib/pageTitle";
@@ -63,14 +63,12 @@ export function Login() {
   }
 
   return (
-    <>
-      <PublicHeader />
-      <Center mih="calc(100vh - 56px)" p="md">
-      <Paper shadow="sm" p="xl" w={400} maw="100%" component="main">
+    <AuthLayout title="Sign in." lede="Your models, their threats and the reviews waiting for you are where you left them.">
+      <Paper p="xl" w="100%">
         <form onSubmit={submit} noValidate>
           <Stack>
             <div>
-              <Title order={2}>PolicyTwin</Title>
+              <Title order={1} fz={28}>Sign in to PolicyTwin</Title>
               <Text c="dimmed" size="sm">Security architecture threat modeler</Text>
             </div>
             {notice && <Alert color="blue" role="status">{notice}</Alert>}
@@ -79,11 +77,10 @@ export function Login() {
             <PasswordInput label="Password" value={password} onChange={(e) => setPassword(e.currentTarget.value)} autoComplete="current-password" required maxLength={128} />
             {botCheck.siteKey && <BotCheck siteKey={botCheck.siteKey} onToken={setToken} resetKey={resets} />}
             <Button type="submit" loading={busy} disabled={!botCheck.ready || !username.trim() || !password || (botCheck.siteKey !== null && token === null)}>Sign in</Button>
-            {signupEnabled && <Text size="sm" ta="center">No account yet? <Anchor component={Link} to="/register">Ask for one</Anchor></Text>}
+            {signupEnabled && <Text size="sm" ta="center">No account yet? <Anchor component={Link} to="/register" fw={600}>Get access</Anchor></Text>}
           </Stack>
         </form>
       </Paper>
-      </Center>
-    </>
+    </AuthLayout>
   );
 }

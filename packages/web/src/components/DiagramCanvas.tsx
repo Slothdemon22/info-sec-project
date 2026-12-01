@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import cytoscape, { type Core, type ElementDefinition, type StylesheetJson } from "cytoscape";
 import type { ArchitectureModel } from "@policytwin/shared";
-import { DIAGRAM_COLOR } from "../theme";
+import { DIAGRAM_COLOR, PALETTE } from "../theme";
 
 export interface Selection {
   kind: "component" | "boundary" | "flow";
@@ -18,8 +18,8 @@ export function parseCanvasId(value: string): Selection | null {
 }
 
 function canvasStyle(dark: boolean): StylesheetJson {
-  const text = dark ? "#e6e6e6" : "#1f2937";
-  const labelBg = dark ? "#1a1b1e" : "#ffffff";
+  const text = dark ? "#f4f4f2" : PALETTE.ink;
+  const labelBg = dark ? PALETTE.ink : PALETTE.paper;
   return [
     { selector: "node", style: { label: "data(label)", color: text, "font-size": 12, width: 44, height: 44, "text-valign": "bottom", "text-halign": "center", "text-margin-y": 6, "background-color": DIAGRAM_COLOR.process, "text-wrap": "wrap", "text-max-width": "120px" } },
     { selector: "node.datastore", style: { shape: "barrel", "background-color": DIAGRAM_COLOR.datastore } },

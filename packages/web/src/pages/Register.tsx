@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { Alert, Anchor, Button, Center, List, Paper, PasswordInput, Stack, Text, TextInput, Title } from "@mantine/core";
+import { Alert, Anchor, Button, List, Paper, PasswordInput, Stack, Text, TextInput, Title } from "@mantine/core";
 import { PASSWORD_ISSUE_TEXT, checkPassword } from "@policytwin/shared";
 import { ApiRequestError, friendlyMessage } from "../api";
 import { useAuth } from "../auth";
-import { PublicHeader } from "../components/PublicHeader";
+import { AuthLayout } from "../site/AuthLayout";
 import { BotCheck } from "../components/BotCheck";
 import { FullPageLoader } from "../components/guards";
 import { checkEmail } from "../lib/email";
@@ -84,19 +84,20 @@ export function Register() {
   }
 
   return (
-    <>
-      <PublicHeader />
-      <Center mih="calc(100vh - 56px)" p="md">
-      <Paper shadow="sm" p="xl" w={440} maw="100%" component="main">
+    <AuthLayout
+      title="Get access."
+      lede={signupMode === "code" || signupMode === "both" ? "Have an access code? Your account opens the moment you create it." : "Ask for an account. An administrator opens it, and you start with read-only access."}
+    >
+      <Paper p="xl" w="100%">
         {!signupEnabled ? (
           <Stack>
-            <Title order={2}>Sign-up is closed</Title>
+            <Title order={1} fz={28}>Sign-up is closed</Title>
             <Text size="sm" c="dimmed">New accounts are created by an administrator. Ask one to add you.</Text>
             <Anchor component={Link} to="/login" size="sm">Back to sign in</Anchor>
           </Stack>
         ) : done ? (
           <Stack>
-            <Title order={2}>Request sent</Title>
+            <Title order={1} fz={28}>Request sent</Title>
             <Alert color="teal" role="status" title="Waiting for approval">
               An administrator will look at your request. You can sign in once it is approved.
               {email.trim() ? " You will get an email when that happens." : ""}
@@ -107,7 +108,7 @@ export function Register() {
           <form onSubmit={submit} noValidate autoComplete="off">
             <Stack>
               <div>
-                <Title order={2}>Ask for an account</Title>
+                <Title order={1} fz={28}>Ask for an account</Title>
                 <Text c="dimmed" size="sm">
                   {signupMode === "code"
                     ? "Enter the access code you were given and your account opens straight away."
@@ -136,7 +137,6 @@ export function Register() {
           </form>
         )}
       </Paper>
-      </Center>
-    </>
+    </AuthLayout>
   );
 }

@@ -30,7 +30,9 @@ describe("design tokens", () => {
   });
 
   it("configure the shared theme", () => {
-    expect(theme.primaryColor).toBe("indigo");
+    expect(theme.primaryColor).toBe("crimson");
+    expect(theme.colors?.crimson?.[6]).toBe("#9c1220"); // the front page's crimson is the one accent
+    expect(theme.components?.Button?.defaultProps).toMatchObject({ radius: 0 }); // square buttons, as on the front page
     expect(theme.other).toBe(tokens);
     expect(theme.components?.Paper?.defaultProps).toMatchObject({ withBorder: true });
   });

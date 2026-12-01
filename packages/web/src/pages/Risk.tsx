@@ -39,9 +39,10 @@ function Matrix({ counts, severities, selected, onSelect }: { counts: number[][]
                     onClick={() => onSelect(active ? null : { l, i })}
                     style={{
                       flex: 1, minWidth: 44, height: 48, borderRadius: 6, display: "grid", placeItems: "center", fontWeight: 600,
-                      background: `var(--mantine-color-${SEVERITY_COLOR[sev]}-${n > 0 ? 6 : 1})`,
-                      color: n > 0 ? "white" : "var(--mantine-color-dimmed)",
-                      outline: active ? "3px solid var(--mantine-color-blue-6)" : "none", outlineOffset: 2,
+                      // Empty cells are a faint tint of their band; cells with threats are solid, with ink-dark numbers.
+                      background: n > 0 ? `var(--mantine-color-${SEVERITY_COLOR[sev]}-6)` : `var(--mantine-color-${SEVERITY_COLOR[sev]}-light)`,
+                      color: n > 0 ? "var(--site-ink)" : "var(--mantine-color-dimmed)",
+                      outline: active ? "3px solid var(--mantine-primary-color-filled)" : "none", outlineOffset: 2,
                     }}
                   >
                     {n > 0 ? n : ""}

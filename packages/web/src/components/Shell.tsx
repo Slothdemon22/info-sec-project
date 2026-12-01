@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  ActionIcon,
   AppShell,
   Avatar,
   Badge,
@@ -11,8 +10,6 @@ import {
   Menu,
   NavLink,
   Text,
-  useComputedColorScheme,
-  useMantineColorScheme,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { useAuth } from "../auth";
@@ -43,8 +40,6 @@ export function Shell({ children }: { children: ReactNode }) {
   const { user, logout, has, emailEnabled } = useAuth();
   const [changingPassword, setChangingPassword] = useState(false);
   const [emailSettings, setEmailSettings] = useState(false);
-  const { setColorScheme } = useMantineColorScheme();
-  const scheme = useComputedColorScheme("light");
 
   if (!user) return null;
 
@@ -87,17 +82,9 @@ export function Shell({ children }: { children: ReactNode }) {
                 aria-expanded={menuOpen}
                 aria-controls="main-nav"
               />
-              <Text fw={700}>PolicyTwin</Text>
+              <Link to="/" className="pt-brand">PolicyTwin</Link>
             </Group>
             <Group wrap="nowrap" gap="xs">
-              <ActionIcon
-                variant="default"
-                size="lg"
-                aria-label="Toggle color scheme"
-                onClick={() => setColorScheme(scheme === "dark" ? "light" : "dark")}
-              >
-                {scheme === "dark" ? "☀" : "☾"}
-              </ActionIcon>
               <Menu position="bottom-end" withinPortal>
                 <Menu.Target>
                   <Button
@@ -105,7 +92,7 @@ export function Shell({ children }: { children: ReactNode }) {
                     size="sm"
                     aria-label="Account menu"
                     leftSection={
-                      <Avatar size={20} radius="xl" color="indigo">
+                      <Avatar size={20} radius="xl" color="crimson" variant="filled">
                         {user.username.slice(0, 1).toUpperCase()}
                       </Avatar>
                     }
@@ -125,6 +112,8 @@ export function Shell({ children }: { children: ReactNode }) {
                       Email notifications
                     </Menu.Item>
                   )}
+                  <Menu.Item onClick={() => navigate("/welcome")}>About PolicyTwin</Menu.Item>
+                  <Menu.Divider />
                   <Menu.Item onClick={() => void logout()}>Sign out</Menu.Item>
                 </Menu.Dropdown>
               </Menu>

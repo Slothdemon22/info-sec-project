@@ -68,7 +68,7 @@ export function Controls() {
               return (
                 <UnstyledButton
                   key={c.id} type="button" aria-pressed={active} onClick={() => setPicked(c.id)}
-                  style={{ padding: "6px 10px", borderRadius: 6, background: active ? "var(--mantine-color-blue-light)" : undefined }}
+                  style={{ padding: "6px 10px", borderRadius: 6, background: active ? "var(--mantine-primary-color-light)" : undefined }}
                 >
                   <Group justify="space-between" wrap="nowrap">
                     <Text size="sm" fw={active ? 600 : 400}>{c.name}</Text>
