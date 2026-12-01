@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { Alert, Anchor, Button, List, Paper, PasswordInput, Stack, Text, TextInput, Title } from "@mantine/core";
 import { PASSWORD_ISSUE_TEXT, checkPassword } from "@policytwin/shared";
-import { ApiRequestError, friendlyMessage } from "../api";
+import { ApiRequestError, formatDuration, friendlyMessage } from "../api";
 import { useAuth } from "../auth";
 import { AuthLayout } from "../site/AuthLayout";
 import { BotCheck } from "../components/BotCheck";
@@ -21,7 +21,11 @@ export function registerErrorMessage(err: unknown): string {
     if (err.code === "FORBIDDEN" && err.details.includes("code_required")) return "Enter the access code you were given.";
     if (err.code === "CONFLICT" && err.details.some((d) => d.startsWith("username"))) return "That username is already taken. Choose another.";
     if (err.code === "CONFLICT" && err.details.some((d) => d.startsWith("email"))) return "That email address is already used by another account.";
-    if (err.code === "RATE_LIMITED") return "Too many requests from this connection. Please try again later.";
+    if (err.code === "RATE_LIMITED" && err.details.includes("code_locked")) {
+      const wait = err.retryAfter ? ` Try again in ${formatDuration(err.retryAfter)}.` : " Try again later.";
+      return `Too many wrong access codes were tried on this site, so codes are paused for a while.${wait}`;
+    }
+    if (err.code === "RATE_LIMITED") return err.retryAfter ? `Too many requests from this connection. Try again in ${formatDuration(err.retryAfter)}.` : "Too many requests from this connection. Please try again later.";
     if (err.code === "NOT_FOUND") return "Sign-up is closed.";
   }
   return friendlyMessage(err);
@@ -119,7 +123,7 @@ export function Register() {
               </div>
               {error && <Alert color="red" role="alert">{error}</Alert>}
               {(signupMode === "code" || signupMode === "both") && (
-                <TextInput label={signupMode === "both" ? "Access code (optional)" : "Access code"} description={signupMode === "both" ? "Leave empty to ask an administrator instead." : undefined} value={code} onChange={(e) => setCode(e.currentTarget.value)} error={touched ? codeProblem : null} autoComplete="off" required={signupMode === "code"} maxLength={128} />
+                <TextInput label={signupMode === "both" ? "Access code (optional)" : "Access code"} description={signupMode === "both" ? "Leave empty to ask an administrator instead." : "The code you were given, exactly as written."} value={code} onChange={(e) => setCode(e.currentTarget.value)} error={touched ? codeProblem : null} autoComplete="off" required={signupMode === "code"} maxLength={128} />
               )}
               <TextInput label="Username" value={username} onChange={(e) => setUsername(e.currentTarget.value)} error={touched ? nameProblem : null} autoComplete="username" autoFocus required maxLength={64} />
               <PasswordInput label="Password" value={password} onChange={(e) => setPassword(e.currentTarget.value)} error={touched ? passwordProblem : null} autoComplete="new-password" required maxLength={128} />

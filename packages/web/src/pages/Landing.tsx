@@ -519,7 +519,7 @@ const TOOLKIT: ReadonlyArray<[string, string]> = [
   ["Sample models", "Six models to learn from: three sound designs and three with known flaws."],
   ["Import and export", "Models travel as JSON files, so they can live next to your code."],
   ["Email notices", "Optional emails when a review is requested or decided, and when an account is opened."],
-  ["Accounts", "Ask an administrator for an account, or open one at once with an access code."],
+  ["Accounts", "Open an account at once with the access code you were given. It starts read-only, and an administrator can widen it."],
 ];
 
 /* ---------- the audit chain ---------- */

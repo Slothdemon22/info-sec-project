@@ -219,6 +219,7 @@ describe("sign-up with an access code", () => {
   it("explains the two code refusals in words", () => {
     expect(registerErrorMessage(new ApiRequestError("FORBIDDEN", 403, undefined, ["invalid_code"]))).toMatch(/not right/);
     expect(registerErrorMessage(new ApiRequestError("FORBIDDEN", 403, undefined, ["code_required"]))).toMatch(/Enter the access code/);
+    expect(registerErrorMessage(new ApiRequestError("RATE_LIMITED", 429, undefined, ["code_locked"], 1800))).toBe("Too many wrong access codes were tried on this site, so codes are paused for a while. Try again in 30 minutes.");
   });
 });
 
