@@ -379,37 +379,43 @@
   color: #fff;
 }
 
-/* Report */
-.lp-report-head {
+/* Evidence under the threats */
+.lp-evidence {
   display: flex;
-  gap: 14px;
-  align-items: center;
-  padding: 22px 18px 18px;
-  border-bottom: 1px solid var(--site-line);
-}
-.lp-check {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  background: #1b7030;
-  color: #fff;
-}
-.lp-report-title {
-  display: block;
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-.lp-report-sub {
-  display: block;
+  flex-direction: column;
+  gap: 3px;
+  padding: 13px 18px 15px;
+  border-top: 1px solid var(--site-line);
+  background: #fafaf8;
   font-size: 14px;
-  color: var(--site-ink-2);
+  line-height: 1.45;
 }
-.lp-hash {
-  font-variant-numeric: tabular-nums;
+.lp-evidence-label {
+  font-size: 13px;
+  color: var(--site-muted);
+}
+.lp-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  padding: 1px 5px;
+  background: #f0f0ee;
+  border-radius: 4px;
+}
+
+/* The start of a report, as the file reads */
+.lp-report {
+  margin: 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--site-ink-2);
+  white-space: pre;
+}
+.lp-report-h {
+  color: var(--site-ink);
+  font-weight: 700;
 }
 
 /* ---------- the sample shop drawing ---------- */
@@ -527,6 +533,40 @@
   font-size: 13px;
   font-weight: 700;
   text-anchor: middle;
+}
+
+/* ---------- around the model ---------- */
+
+.lp-kit {
+  padding: clamp(40px, 8vh, 96px) 0 clamp(96px, 16vh, 180px);
+}
+.lp-kit-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px clamp(32px, 6vw, 96px);
+  align-items: end;
+}
+.lp-kit-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(32px, 6vw, 96px);
+  margin: clamp(40px, 7vh, 64px) 0 0;
+}
+.lp-kit-item {
+  display: grid;
+  grid-template-columns: minmax(0, 13em) minmax(0, 1fr);
+  gap: 6px 24px;
+  padding: 18px 0;
+  border-top: 1px solid var(--site-line-strong);
+}
+.lp-kit-item dt {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.lp-kit-item dd {
+  margin: 0;
+  color: var(--site-ink-2);
 }
 
 /* ---------- dark: the audit chain ---------- */
@@ -756,6 +796,10 @@
   font-size: 14px;
   color: #a1a1aa;
 }
+.lp-foot-note a {
+  color: #fff;
+  text-underline-offset: 3px;
+}
 
 /* ---------- smaller screens ---------- */
 
@@ -792,6 +836,10 @@
   .lp-defences {
     grid-template-columns: minmax(0, 1fr);
   }
+  .lp-kit-head,
+  .lp-kit-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 560px) {
@@ -803,6 +851,7 @@
     gap: 8px;
   }
   .lp-event {
+    aspect-ratio: 1;
     padding: 8px 6px;
     gap: 5px;
   }
@@ -814,5 +863,8 @@
   }
   .lp-foot-links a {
     font-size: 17px;
+  }
+  .lp-kit-item {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

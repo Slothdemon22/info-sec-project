@@ -147,6 +147,16 @@ describe("front page", () => {
     expect(within(nav).queryByRole("link", { name: "Sign in" })).toBeNull();
   });
 
+  it("lists the tools around the model, and links to the source code in a new tab without handing it this page", async () => {
+    renderHome({ me: null });
+    await screen.findByRole("heading", { level: 1 });
+    const kit = within(screen.getByRole("heading", { name: "Around the model." }).closest("section")!);
+    for (const name of ["Compare versions", "Threat table", "Score bands", "Sample models", "Import and export"]) expect(kit.getByText(name)).toBeTruthy();
+    const source = screen.getByRole("link", { name: "Source code on GitHub" });
+    expect(source.getAttribute("href")).toBe("https://github.com/Slothdemon22/info-sec-project");
+    expect(source.getAttribute("rel")).toContain("noopener");
+  });
+
   it("keeps the tape out of the way of screen readers and pointers", async () => {
     renderHome({ me: null });
     await screen.findByRole("heading", { level: 1 });

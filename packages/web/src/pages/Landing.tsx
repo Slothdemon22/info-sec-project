@@ -322,7 +322,7 @@ function DrawCard() {
     <div className="site-card lp-card">
       <div className="site-card-head">
         <span>Sample shop</span>
-        <span className="site-pill">Version 3</span>
+        <span className="site-pill site-pill-ok">Well formed</span>
       </div>
       <div className="lp-card-figure">
         <ShopDiagram shown={0} tls={false} moving={false} label={false} />
@@ -352,7 +352,12 @@ function ThreatsCard() {
           </li>
         ))}
       </ul>
-      <div className="lp-card-foot">Ruleset 1.1.0, with the evidence behind every finding</div>
+      <div className="lp-evidence">
+        <span className="lp-evidence-label">Evidence for the first finding</span>
+        <span>
+          Rule <span className="lp-code">STRIDE-ID-001</span>, ruleset 1.1.0: the flow crosses a trust boundary without encryption.
+        </span>
+      </div>
     </div>
   );
 }
@@ -418,36 +423,73 @@ function ReviewCard() {
   );
 }
 
+/** The top of the Markdown report the app exports, as it is written for the sample shop. */
+const REPORT_PREVIEW = [
+  ["h", "# Security report: Sample shop (version 3)"],
+  ["", "- Status: approved"],
+  ["", "- Content hash: `9f2c41d0…e07b` (sample)"],
+  ["", ""],
+  ["h", "## Summary"],
+  ["", "- Threats: 5 (critical 0, high 5, medium 0, low 0)"],
+  ["", "- Structural issues: 0"],
+  ["", "- Conflicting controls: 0"],
+  ["", ""],
+  ["h", "## Reproducibility"],
+  ["", "- Rule set version: 1.1.0"],
+  ["", "- Thresholds: medium 6, high 12, critical 20"],
+] as const;
+
 function ReportCard() {
   return (
     <div className="site-card lp-card">
-      <div className="lp-report-head">
-        <span className="lp-check"><Icon name="check" size={24} /></span>
-        <div>
-          <strong className="lp-report-title">Approved report</strong>
-          <span className="lp-report-sub">Sample shop, version 3, approved by sara.ali.</span>
-        </div>
+      <div className="site-card-head">
+        <span>sample-shop-v3.md</span>
+        <span className="site-pill site-pill-ok">Approved</span>
       </div>
-      <dl className="site-rows lp-report-rows">
-        <div className="site-row"><dt>File</dt><dd>sample-shop-v3.md</dd></div>
-        <div className="site-row"><dt>Status</dt><dd>Approved</dd></div>
-        <div className="site-row"><dt>Rules</dt><dd>Ruleset 1.1.0</dd></div>
-        <div className="site-row"><dt>Content hash</dt><dd className="lp-hash">sha256 4be1c09a…7d2f9f0c</dd></div>
-      </dl>
+      <pre className="lp-report" aria-label="The start of a PolicyTwin report in Markdown">
+        {REPORT_PREVIEW.map(([kind, line], i) => (
+          <span key={i} className={kind === "h" ? "lp-report-h" : undefined}>
+            {line}
+            {"\n"}
+          </span>
+        ))}
+      </pre>
       <div className="lp-card-foot lp-card-foot-split">
-        <span>Audit log, 128 events</span>
-        <span className="site-pill site-pill-ok"><Icon name="shield" size={16} /> Chain intact</span>
+        <span>Also as JSON</span>
+        <span className="site-pill site-pill-ok">
+          <Icon name="shield" size={16} /> Hash matches
+        </span>
       </div>
     </div>
   );
 }
 
 const STEPS: ReadonlyArray<{ title: [string, string]; text: string; card: ReactNode }> = [
-  { title: ["Draw the", "system once."], text: "Place processes, data stores and outside parties, join them with data flows, and mark where one zone of trust ends and the next begins.", card: <DrawCard /> },
-  { title: ["Ask six", "questions."], text: "The rule engine takes every component and every flow through the six STRIDE questions, and says why each finding was raised.", card: <ThreatsCard /> },
-  { title: ["Score what", "is left."], text: "Each finding gets a likelihood and an impact from 1 to 5. Controls lower the likelihood, so you see the risk before them and after.", card: <RiskCard /> },
-  { title: ["Two people", "sign off."], text: "A version counts once it is reviewed. Someone else approves or rejects it with a comment, and nobody can approve their own work.", card: <ReviewCard /> },
-  { title: ["Seal every", "report."], text: "Each report names the approved version and carries a content hash, so a changed copy is easy to catch.", card: <ReportCard /> },
+  {
+    title: ["Start from", "a drawing."],
+    text: "Draw processes, data stores and outside parties, join them with data flows and wrap them in trust boundaries. Or begin from one of six sample models, or import a JSON file. A structure check catches flows to nowhere before anything is analysed.",
+    card: <DrawCard />,
+  },
+  {
+    title: ["Every flow,", "six questions."],
+    text: "The rule engine walks each component and flow through STRIDE. Every finding comes with its evidence: the rule that fired, its version, and the reason.",
+    card: <ThreatsCard />,
+  },
+  {
+    title: ["Risk, before", "and after."],
+    text: "Each finding scores likelihood times impact, from 1 to 25. Pick controls from a catalogue of 27, each with its NIST or OWASP reference, and watch the score fall. Controls that contradict each other are flagged.",
+    card: <RiskCard />,
+  },
+  {
+    title: ["A second", "pair of eyes."],
+    text: "Submit a version for review. Another person approves or rejects it with a comment, nobody can approve their own work, and both sides can be told by email.",
+    card: <ReviewCard />,
+  },
+  {
+    title: ["Reports you", "can rerun."],
+    text: "Download any version as Markdown or JSON. Each report records the rule set, the score bands and a hash of the model, so the same model always gives the same answer, and its own hash shows if the file was changed.",
+    card: <ReportCard />,
+  },
 ];
 
 /**
@@ -466,6 +508,19 @@ function throughCards(box: HTMLElement): ReadonlyArray<readonly [number, number]
   const last = centres[centres.length - 1]!;
   return [[first[0] - 0.05, -0.02], ...centres, [last[0] < 0.5 ? 1.08 : -0.08, 1.0]];
 }
+
+/* ---------- the rest of the toolkit ---------- */
+
+const TOOLKIT: ReadonlyArray<[string, string]> = [
+  ["Compare versions", "See what changed between two versions of a model: components, flows, and how the risk moved."],
+  ["Threat table", "Filter the findings by severity, category or text, and download them as CSV."],
+  ["Catalogue", "Every component with its zone, how sensitive its data is and the controls it already has."],
+  ["Score bands", "Administrators decide where Medium, High and Critical begin, and every analysis says which bands it used."],
+  ["Sample models", "Six models to learn from: three sound designs and three with known flaws."],
+  ["Import and export", "Models travel as JSON files, so they can live next to your code."],
+  ["Email notices", "Optional emails when a review is requested or decided, and when an account is opened."],
+  ["Accounts", "Ask an administrator for an account, or open one at once with an access code."],
+];
 
 /* ---------- the audit chain ---------- */
 
@@ -634,6 +689,23 @@ export function Landing() {
           ))}
         </section>
 
+        <section className="lp-kit" data-tone="light" data-section="how" aria-labelledby="lp-kit-title">
+          <div className="lp-wrap">
+            <div className="lp-kit-head">
+              <h2 id="lp-kit-title" className="site-h2">Around the model.</h2>
+              <p className="site-lede">The smaller tools that turn a threat model into something a team can keep up to date.</p>
+            </div>
+            <dl className="lp-kit-list">
+              {TOOLKIT.map(([name, text]) => (
+                <div key={name} className="lp-kit-item">
+                  <dt>{name}</dt>
+                  <dd>{text}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
         <section id="security" className="lp-dark" data-tone="dark" data-section="security" aria-labelledby="lp-sec-title">
           <div className="lp-wrap">
             <h2 id="lp-sec-title" className="site-h2">Nothing changes unseen.</h2>
@@ -669,8 +741,8 @@ export function Landing() {
 
         <section className="lp-end" data-tone="light" aria-labelledby="lp-end-title">
           <div className="lp-wrap">
-            <h2 id="lp-end-title" className="site-h2">Model your next system on PolicyTwin.</h2>
-            <p className="site-lede">Draw it, find what breaks it, and keep a reviewed record of what you decided.</p>
+            <h2 id="lp-end-title" className="site-h2">Draw your system. See what breaks.</h2>
+            <p className="site-lede">Start from a blank model or one of the six samples, and keep a reviewed record of every decision.</p>
             <div className="lp-ctas">
               {primary}
               {secondary}
@@ -693,7 +765,12 @@ export function Landing() {
             <a href="#try">Try it</a>
             {signedIn ? <Link to="/">Open PolicyTwin</Link> : <Link to="/login">Sign in</Link>}
           </nav>
-          <p className="lp-foot-note">PolicyTwin, an Information Security course project, 2026. Set in Switzer by Indian Type Foundry.</p>
+          <p className="lp-foot-note">
+            PolicyTwin, a threat modeling tool built for the Information Security course, 2026.{" "}
+            <a href="https://github.com/Slothdemon22/info-sec-project" target="_blank" rel="noopener noreferrer">
+              Source code on GitHub
+            </a>
+          </p>
         </div>
       </footer>
     </div>
