@@ -41,7 +41,7 @@ export interface AuthDeps {
   /** Prefix for rate-limit keys, so test runs never share counters. */
   keyPrefix: string;
   /** Self sign-up: whether it is on, and how many requests one address may make per window. */
-  signup: { enabled: boolean; code: CodeConfig | null; ipLimit: number; windowSeconds: number };
+  signup: { enabled: boolean; code: CodeConfig | null; ipLimit: number; windowSeconds: number; codeWrongLimit: number };
   /** Email sending, or null when it is off. */
   mailer: Mailer | null;
   /** Bot check on sign-in, or null when it is off. */

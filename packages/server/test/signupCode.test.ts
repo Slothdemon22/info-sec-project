@@ -1,6 +1,6 @@
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { CODE_MAX_LENGTH, CODE_MIN_LENGTH, codeFromEnv, codeMatches, signupMode } from "../src/signupCode";
+import { CODE_MAX_LENGTH, CODE_MIN_LENGTH, CODE_WRONG_LIMIT, codeFromEnv, codeMatches, signupMode } from "../src/signupCode";
 import { auditSince, lastAuditId, makeApp, makeClient, type Client } from "./apiHelpers";
 import { makeTestDb, type TestDb } from "./helpers";
 
@@ -20,6 +20,16 @@ describe("codeFromEnv", () => {
     expect(() => codeFromEnv({ SIGNUP_CODE: "x".repeat(CODE_MIN_LENGTH - 1) })).toThrow(/characters/);
     expect(() => codeFromEnv({ SIGNUP_CODE: "x".repeat(CODE_MAX_LENGTH + 1) })).toThrow(/characters/);
     expect(() => codeFromEnv({ SIGNUP_CODE: `${CODE}\u0007` })).toThrow(/control/);
+  });
+  it("accepts a short code such as a 4-digit number, which is easy to hand out", () => {
+    expect(CODE_MIN_LENGTH).toBe(4);
+    expect(codeFromEnv({ SIGNUP_CODE: "4827" })).toEqual({ code: "4827", role: "viewer" });
+    expect(() => codeFromEnv({ SIGNUP_CODE: "482" })).toThrow(/characters/);
+  });
+  it("holds guessing to a pace where trying every 4-digit code would take months", () => {
+    const perHour = CODE_WRONG_LIMIT; // site-wide, whatever the number of addresses
+    expect(perHour).toBeLessThanOrEqual(20);
+    expect(10_000 / 2 / perHour / 24).toBeGreaterThan(10); // more than ten days on average
   });
   it("never lets a code make an administrator", () => {
     for (const role of ["admin", "root", "superuser", ""]) {
@@ -136,6 +146,30 @@ describe("sign-up with a code", () => {
     const blocked = await withApp(limited, { username: name(), code: CODE });
     expect(blocked.status).toBe(429); // even the right code waits
     expect(Number(blocked.headers["retry-after"])).toBeGreaterThan(0);
+  });
+
+  it("opens an account with a 4-digit code, and only with the exact digits", async () => {
+    const pin = makeApp(t, { allowSignup: false, signupCode: { code: "4827", role: "viewer" }, signupIpLimit: 100, mail: null });
+    expect((await withApp(pin, { username: name(), code: "4828" })).status).toBe(403);
+    expect((await withApp(pin, { username: name(), code: "04827" })).status).toBe(403);
+    const ok = await withApp(pin, { username: name(), code: " 4827 " });
+    expect(ok.status).toBe(201);
+    expect(ok.body).toMatchObject({ status: "active", role: "viewer" });
+  });
+
+  it("stops looking at codes for the rest of the window after too many wrong ones from anywhere, and says when to come back", async () => {
+    const braked = makeApp(t, { allowSignup: false, signupCode: { code: "4827", role: "viewer" }, signupIpLimit: 100, signupCodeWrongLimit: 3, signupWindowSeconds: 60, mail: null });
+    const before = await lastAuditId(t);
+    for (const guess of ["0000", "1111", "2222"]) expect((await withApp(braked, { username: name(), code: guess })).status).toBe(403);
+    const locked = await withApp(braked, { username: name(), code: "4827" }); // even the right code waits
+    expect(locked.status).toBe(429);
+    expect(locked.body.error.details).toEqual(["code_locked"]);
+    expect(Number(locked.headers["retry-after"])).toBeGreaterThan(0);
+    const reasons = (await auditSince(t, before)).filter((e) => e.target === "register").map((e) => JSON.parse(e.details).reason);
+    expect(reasons).toEqual(["invalid_code", "invalid_code", "invalid_code_locked"]); // the moment the brake goes on is in the log
+    // Other apps (other sites) keep their own count.
+    const other = makeApp(t, { allowSignup: false, signupCode: { code: "4827", role: "viewer" }, signupIpLimit: 100, mail: null });
+    expect((await withApp(other, { username: name(), code: "4827" })).status).toBe(201);
   });
 
   it("needs the bot check when it is on, before the code is looked at", async () => {

@@ -1,7 +1,7 @@
 import type { Db } from "./db";
 import { buildAuthConfig, type AuthDeps } from "./auth";
 import type { ErrorLogger } from "./errors";
-import { codeFromEnv, type CodeConfig } from "./signupCode";
+import { CODE_WRONG_LIMIT, codeFromEnv, type CodeConfig } from "./signupCode";
 import { createMailer, mailFromEnv, type MailConfig } from "./mail";
 import { turnstileFromEnv, type TurnstileConfig } from "./turnstile";
 import { createSessionStore, DEFAULT_SESSION_OPTIONS, type Redis } from "./redis";
@@ -34,6 +34,8 @@ export interface AppOptions {
   /** Account requests per client address per window (default 5 per hour). */
   signupIpLimit?: number;
   signupWindowSeconds?: number;
+  /** Wrong access codes allowed per window from all addresses together, before codes are refused until the window ends (default 20). */
+  signupCodeWrongLimit?: number;
   /** Cloudflare Turnstile bot check on sign-in. Defaults to the TURNSTILE_* variables; null switches it off. */
   turnstile?: TurnstileConfig | null;
   /** Number of proxies in front of the server, so the real client address is used for rate limits. Defaults to TRUST_PROXY, then none. */
@@ -71,6 +73,7 @@ export function createAuthDeps(db: Db, redis: Redis, options: AppOptions = {}): 
       code: options.signupCode === undefined ? codeFromEnv() : options.signupCode,
       ipLimit: options.signupIpLimit ?? 5,
       windowSeconds: options.signupWindowSeconds ?? 3600,
+      codeWrongLimit: options.signupCodeWrongLimit ?? CODE_WRONG_LIMIT,
     },
     mailer: (() => {
       const config = options.mail === undefined ? mailFromEnv() : options.mail;

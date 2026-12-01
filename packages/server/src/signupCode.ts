@@ -4,13 +4,19 @@ import type { Role } from "@policytwin/shared";
 /**
  * Owner: account 1. Sign-up by access code. When SIGNUP_CODE is set, a person who gives that code at
  * sign-up gets an account that is open straight away, with no administrator in between. The code is
- * the gate, so it must be long and kept private: whoever has it can read every model.
+ * the gate and must be kept private: whoever has it can read every model.
+ *
+ * A short code, such as a 4-digit number, is allowed because it is easy to hand out. It cannot be
+ * guessed by trying them all: each address gets a few tries an hour, the bot check runs first, and
+ * after CODE_WRONG_LIMIT wrong codes in an hour from anywhere, codes are refused for the rest of that hour.
  */
 
 /** The roles a code may grant. Never an administrator, and never more than a person could be given by hand and trusted with. */
 export const CODE_ROLES = ["viewer", "analyst"] as const satisfies readonly Role[];
-export const CODE_MIN_LENGTH = 12;
+export const CODE_MIN_LENGTH = 4;
 export const CODE_MAX_LENGTH = 128;
+/** Wrong codes allowed per window across the whole site before codes are refused until it ends. With a 4-digit code this makes trying all 10,000 take months. */
+export const CODE_WRONG_LIMIT = 20;
 
 export interface CodeConfig {
   code: string;

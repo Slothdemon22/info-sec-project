@@ -83,8 +83,19 @@ export function authRouter(deps: AuthDeps): Router {
     const given = parsed.data.code?.trim() ?? "";
     let instant = false;
     if (given !== "") {
+      // Site-wide brake on guessing: after too many wrong codes from anywhere, no code is even looked at
+      // until the window ends, so a short code cannot be found by trying every value from many addresses.
+      const wrongKey = `${keyPrefix}register:code:wrong`;
+      if ((await failureCount(redis, wrongKey)) >= deps.signup.codeWrongLimit) {
+        res.setHeader("Retry-After", String(await failureTtl(redis, wrongKey)));
+        return fail(req, res, "RATE_LIMITED", ["code_locked"]);
+      }
       if (!deps.signup.code || !codeMatches(deps.signup.code.code, given)) {
-        await appendAudit(db, { actorId: null, action: "user_change", target: "register", outcome: "denied", details: { action: "register", reason: "invalid_code", requestId: requestId ?? null } });
+        const wrong = await recordFailure(redis, wrongKey, deps.signup.windowSeconds);
+        await appendAudit(db, {
+          actorId: null, action: "user_change", target: "register", outcome: "denied",
+          details: { action: "register", reason: wrong >= deps.signup.codeWrongLimit ? "invalid_code_locked" : "invalid_code", requestId: requestId ?? null },
+        });
         return fail(req, res, "FORBIDDEN", ["invalid_code"]);
       }
       instant = true;
