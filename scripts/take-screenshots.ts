@@ -14,8 +14,8 @@ try {
   const open = async (username: string, width = 1280, height = 800): Promise<Page> => {
     const ctx = await stack.browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, colorScheme: "light" });
     const page = await ctx.newPage();
-    await page.goto(stack.url);
-    await page.waitForURL("**/login");
+    await page.goto(`${stack.url}/login`); // the root is the front page for signed-out visitors
+    await page.getByRole("button", { name: "Sign in" }).waitFor();
     return page;
   };
   const signIn = async (page: Page, username: string) => {

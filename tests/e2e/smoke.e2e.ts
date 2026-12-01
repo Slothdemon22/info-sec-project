@@ -19,8 +19,8 @@ async function signIn(ctx: BrowserContext, username: string): Promise<Page> {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   (page as Page & { errors?: string[] }).errors = errors;
-  await page.goto(s.url);
-  await page.waitForURL("**/login");
+  await page.goto(`${s.url}/login`);
+  await page.getByRole("button", { name: "Sign in" }).waitFor();
   await page.getByLabel("Username").fill(username);
   await page.getByRole("textbox", { name: "Password" }).fill(s.password);
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -33,8 +33,14 @@ describe("login to export", () => {
     const analystCtx = await s.browser.newContext({ acceptDownloads: true });
     const analyst = await signIn(analystCtx, "e2e-analyst");
 
-    // A visitor is sent to the sign-in page and a wrong password is refused with a generic message.
+    // A visitor at the root gets the front page, and its sign-in link leads to the sign-in page.
     const stranger = await (await s.browser.newContext()).newPage();
+    await stranger.goto(s.url);
+    await stranger.getByRole("heading", { level: 1, name: /Six questions for every data flow/ }).waitFor();
+    await stranger.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sign in" }).click();
+    await stranger.waitForURL("**/login");
+
+    // A visitor is sent to the sign-in page from inside the app, and a wrong password is refused with a generic message.
     await stranger.goto(`${s.url}/admin`);
     await stranger.waitForURL("**/login**");
     await stranger.getByLabel("Username").fill("e2e-analyst");
