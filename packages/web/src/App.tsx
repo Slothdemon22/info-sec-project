@@ -1,11 +1,13 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Loader } from "@mantine/core";
-import { RequireAuth, RequirePermission } from "./components/guards";
+import { FullPageLoader, RequireAuth, RequirePermission } from "./components/guards";
+import { useAuth } from "./auth";
 import { Shell } from "./components/Shell";
 import { Admin } from "./pages/Admin";
 import { Catalogue } from "./pages/Catalogue";
 import { Controls } from "./pages/Controls";
+import { Landing } from "./pages/Landing";
 import { Login } from "./pages/Login";
 import { NotFound } from "./pages/NotFound";
 import { Register } from "./pages/Register";
@@ -43,21 +45,27 @@ function AppRoutes() {
   );
 }
 
+/** The front page for visitors who are not signed in; everyone else gets the app as before. */
+function AppGate() {
+  const { status } = useAuth();
+  const { pathname } = useLocation();
+  if (pathname === "/" && status === "loading") return <FullPageLoader />;
+  if (pathname === "/" && status === "signedOut") return <Landing />;
+  return (
+    <RequireAuth>
+      <Shell>
+        <AppRoutes />
+      </Shell>
+    </RequireAuth>
+  );
+}
+
 export function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route
-        path="/*"
-        element={
-          <RequireAuth>
-            <Shell>
-              <AppRoutes />
-            </Shell>
-          </RequireAuth>
-        }
-      />
+      <Route path="/*" element={<AppGate />} />
     </Routes>
   );
 }

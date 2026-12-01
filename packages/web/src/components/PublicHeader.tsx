@@ -10,7 +10,7 @@ export function PublicHeader() {
   return (
     <header>
       <Group justify="space-between" px="md" h={56} style={{ borderBottom: "1px solid var(--mantine-color-default-border)" }}>
-        <Text fw={700} component={Link} to="/login" style={{ textDecoration: "none", color: "inherit" }}>PolicyTwin</Text>
+        <Text fw={700} component={Link} to="/" style={{ textDecoration: "none", color: "inherit" }}>PolicyTwin</Text>
         <nav aria-label="Account">
           <Group gap="md">
             <Anchor component={Link} to="/login" size="sm" fw={onRegister ? 400 : 700} aria-current={onRegister ? undefined : "page"}>Sign in</Anchor>
