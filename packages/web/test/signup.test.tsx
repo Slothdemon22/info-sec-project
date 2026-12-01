@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "./setup";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import { ApiClient, ApiRequestError } from "../src/api";
 import { ApiProvider } from "../src/api/context";
@@ -38,7 +38,7 @@ async function fill(over: { username?: string; password?: string; again?: string
   const [first, second] = Array.from(document.querySelectorAll<HTMLInputElement>("input[type=password]"));
   fireEvent.change(first!, { target: { value: over.password ?? GOOD } });
   fireEvent.change(second!, { target: { value: over.again ?? over.password ?? GOOD } });
-  if (over.email !== undefined) fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: over.email } });
+  fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: over.email ?? "kim@example.com" } });
 }
 const submit = () => screen.getByRole("button", { name: "Ask for an account" }) as HTMLButtonElement;
 
@@ -75,11 +75,19 @@ describe("sign-up page", () => {
     expect(screen.getByText(/get an email when that happens/)).toBeTruthy();
   });
 
-  it("does not send an empty email field", async () => {
+  it("needs an email address, and says so before anything is sent", async () => {
     const { auth } = renderRegister({ me: null, signupEnabled: true });
-    await fill();
+    await fill({ email: "" });
+    expect((screen.getByLabelText(/email address/i) as HTMLInputElement).required).toBe(true);
     fireEvent.click(submit());
-    await waitFor(() => expect(auth.register).toHaveBeenCalledWith({ username: "kim.lee", password: GOOD }));
+    expect(await screen.findByText("Enter your email address.")).toBeTruthy();
+    expect(auth.register).not.toHaveBeenCalled();
+    expect(registerErrorMessage(new ApiRequestError("VALIDATION_FAILED", 400, undefined, ["email: required, as an address like name@example.com"]))).toMatch(/valid email address/);
+  });
+
+  it("calls the form 'Create your account' when the access code is the only way in", async () => {
+    renderRegister({ me: null, signupMode: "code" });
+    expect(await screen.findByRole("heading", { level: 1, name: "Create your account" })).toBeTruthy();
   });
 
   it("shows what is wrong before anything is sent: name, password rules, mismatch and address", async () => {
@@ -120,7 +128,7 @@ describe("sign-up page", () => {
     await act(async () => state.options!.callback("tok"));
     expect(submit().disabled).toBe(false);
     fireEvent.click(submit());
-    await waitFor(() => expect(fake.auth.register).toHaveBeenCalledWith({ username: "kim.lee", password: GOOD, turnstileToken: "tok" }));
+    await waitFor(() => expect(fake.auth.register).toHaveBeenCalledWith({ username: "kim.lee", password: GOOD, email: "kim@example.com", turnstileToken: "tok" }));
     await waitFor(() => expect(api.reset).toHaveBeenCalledWith("w1"));
     expect(submit().disabled).toBe(true);
   });
@@ -133,7 +141,7 @@ describe("sign-up page", () => {
   it("sets its own tab title", async () => {
     renderRegister({ me: null, signupEnabled: true });
     await screen.findByText("Ask for an account", { selector: "h1" });
-    expect(document.title).toBe("Ask for an account · PolicyTwin");
+    expect(document.title).toBe("Get access · PolicyTwin");
   });
 });
 
@@ -168,7 +176,7 @@ describe("sign-up with an access code", () => {
     expect(auth.register).not.toHaveBeenCalled();
     fireEvent.change(codeField(), { target: { value: "  open-sesame-2026  " } });
     fireEvent.click(button());
-    await waitFor(() => expect(auth.register).toHaveBeenCalledWith({ username: "kim.lee", password: GOOD, code: "open-sesame-2026" }));
+    await waitFor(() => expect(auth.register).toHaveBeenCalledWith({ username: "kim.lee", password: GOOD, email: "kim@example.com", code: "open-sesame-2026" }));
   });
 
   it("signs the person in and sends them on when the code opens the account", async () => {
@@ -196,7 +204,7 @@ describe("sign-up with an access code", () => {
     expect(screen.getByLabelText(/Access code \(optional\)/)).toBeTruthy();
     expect(screen.getByText(/Leave empty to ask an administrator instead/)).toBeTruthy();
     fireEvent.click(submit());
-    await waitFor(() => expect(auth.register).toHaveBeenCalledWith({ username: "kim.lee", password: GOOD }));
+    await waitFor(() => expect(auth.register).toHaveBeenCalledWith({ username: "kim.lee", password: GOOD, email: "kim@example.com" }));
     expect(await screen.findByText("Request sent")).toBeTruthy();
   });
 
@@ -254,6 +262,37 @@ describe("admin: approving a request", () => {
     expect(api.users.update).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(api.users.update).toHaveBeenCalledWith("id-newbie", { approved: true }));
+  });
+});
+
+describe("note for viewers", () => {
+  beforeEach(() => localStorage.clear());
+  const mountAs = (role: "viewer" | "analyst") => {
+    const fake = fakeAuthApi({ me: role });
+    renderUi(
+      <ApiProvider api={fake.endpoints as Endpoints} client={new ApiClient()}>
+        <AuthProvider><Shell><p>content</p></Shell></AuthProvider>
+      </ApiProvider>,
+      "/",
+    );
+  };
+
+  it("tells a viewer what read-only means and how to get more, and can be put away for good", async () => {
+    mountAs("viewer");
+    expect(await screen.findByText("You can read, but not change")).toBeTruthy();
+    expect(screen.getByText(/an administrator can make you an analyst/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Hide this note" }));
+    await waitFor(() => expect(screen.queryByText("You can read, but not change")).toBeNull());
+    cleanup();
+    mountAs("viewer");
+    await screen.findByText("content");
+    expect(screen.queryByText("You can read, but not change")).toBeNull(); // remembered
+  });
+
+  it("is not shown to people who can change things", async () => {
+    mountAs("analyst");
+    await screen.findByText("content");
+    expect(screen.queryByText("You can read, but not change")).toBeNull();
   });
 });
 

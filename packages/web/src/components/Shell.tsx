@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
+  Alert,
   AppShell,
   Avatar,
   Badge,
@@ -35,6 +36,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const [opened, { toggle, close }] = useDisclosure();
   // On a wide screen the menu can be folded away to give the page more room. The choice is remembered.
   const [menuOpen, setMenuOpen] = useRemembered("policytwin:menu-open", true);
+  // Viewers are told once what read-only means here, and can put the note away.
+  const [viewerNoteHidden, setViewerNoteHidden] = useRemembered("policytwin:viewer-note-hidden", false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user, logout, has, emailEnabled } = useAuth();
@@ -141,6 +144,20 @@ export function Shell({ children }: { children: ReactNode }) {
         </AppShell.Navbar>
 
         <AppShell.Main id="main" tabIndex={-1} style={{ outline: "none" }}>
+          {user.role === "viewer" && !viewerNoteHidden && (
+            <Alert
+              color="gray"
+              variant="light"
+              mb="md"
+              title="You can read, but not change"
+              withCloseButton
+              closeButtonLabel="Hide this note"
+              onClose={() => setViewerNoteHidden(true)}
+            >
+              As a viewer you can open every model, its diagram, threats, risk and reports, and follow the reviews. To draw models,
+              run the analysis or submit them for review, an administrator can make you an analyst under Admin &amp; audit, Users.
+            </Alert>
+          )}
           {children}
           <ChangePasswordModal
             opened={changingPassword}

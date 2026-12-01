@@ -21,6 +21,7 @@ export function registerErrorMessage(err: unknown): string {
     if (err.code === "FORBIDDEN" && err.details.includes("code_required")) return "Enter the access code you were given.";
     if (err.code === "CONFLICT" && err.details.some((d) => d.startsWith("username"))) return "That username is already taken. Choose another.";
     if (err.code === "CONFLICT" && err.details.some((d) => d.startsWith("email"))) return "That email address is already used by another account.";
+    if (err.code === "VALIDATION_FAILED" && err.details.some((d) => d.startsWith("email"))) return "Enter a valid email address, like name@example.com.";
     if (err.code === "RATE_LIMITED" && err.details.includes("code_locked")) {
       const wait = err.retryAfter ? ` Try again in ${formatDuration(err.retryAfter)}.` : " Try again later.";
       return `Too many wrong access codes were tried on this site, so codes are paused for a while.${wait}`;
@@ -57,7 +58,8 @@ export function Register() {
   const issues = checkPassword(password, { username });
   const passwordProblem = issues.length > 0 ? issues.map((i) => PASSWORD_ISSUE_TEXT[i]).join(" ") : null;
   const matchProblem = again !== password ? "The two passwords are not the same." : null;
-  const emailProblem = checkEmail(email);
+  // Required: the welcome, the approval and the review notices are sent to this address.
+  const emailProblem = email.trim() === "" ? "Enter your email address." : checkEmail(email);
   const needsCode = signupMode === "code";
   const codeProblem = needsCode && code.trim() === "" ? "Enter the access code you were given." : null;
   const ready = !codeProblem && !nameProblem && !passwordProblem && !matchProblem && !emailProblem && (botCheck.siteKey === null || token !== null);
@@ -71,7 +73,7 @@ export function Register() {
     try {
       const result = await register({
         username, password,
-        ...(email.trim() ? { email: email.trim() } : {}),
+        email: email.trim(),
         ...(code.trim() ? { code: code.trim() } : {}),
         ...(token ? { turnstileToken: token } : {}),
       });
@@ -104,7 +106,7 @@ export function Register() {
             <Title order={1} fz={28}>Request sent</Title>
             <Alert color="teal" role="status" title="Waiting for approval">
               An administrator will look at your request. You can sign in once it is approved.
-              {email.trim() ? " You will get an email when that happens." : ""}
+ You will get an email when that happens.
             </Alert>
             <Anchor component={Link} to="/login" size="sm">Back to sign in</Anchor>
           </Stack>
@@ -112,7 +114,7 @@ export function Register() {
           <form onSubmit={submit} noValidate autoComplete="off">
             <Stack>
               <div>
-                <Title order={1} fz={28}>Ask for an account</Title>
+                <Title order={1} fz={28}>{signupMode === "code" ? "Create your account" : "Ask for an account"}</Title>
                 <Text c="dimmed" size="sm">
                   {signupMode === "code"
                     ? "Enter the access code you were given and your account opens straight away."
@@ -133,7 +135,7 @@ export function Register() {
                 </List>
               )}
               <PasswordInput label="Password again" value={again} onChange={(e) => setAgain(e.currentTarget.value)} error={touched ? matchProblem : null} autoComplete="new-password" required maxLength={128} />
-              <TextInput label="Email address (optional)" description="So you get an email when your account is approved, and about reviews." type="email" value={email} onChange={(e) => setEmail(e.currentTarget.value)} error={touched ? emailProblem : null} autoComplete="email" maxLength={254} />
+              <TextInput label="Email address" description="Your welcome email and notices about reviews are sent here." type="email" value={email} onChange={(e) => setEmail(e.currentTarget.value)} error={touched ? emailProblem : null} autoComplete="email" required maxLength={254} />
               {botCheck.siteKey && <BotCheck siteKey={botCheck.siteKey} onToken={setToken} resetKey={resets} />}
               <Button type="submit" loading={busy} disabled={!username.trim() || !password || (botCheck.siteKey !== null && token === null)}>{code.trim() ? "Create my account" : signupMode === "code" ? "Create my account" : "Ask for an account"}</Button>
               <Text size="sm" ta="center">Already have one? <Anchor component={Link} to="/login">Sign in</Anchor></Text>
