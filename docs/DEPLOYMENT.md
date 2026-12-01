@@ -77,7 +77,7 @@ flowchart LR
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_HOSTNAMES` | The three from the Cloudflare dashboard; empty switches the bot check off | A bot check on sign-in, verified on the server and never trusted from the browser |
 | `RESEND_API_KEY`, `MAIL_FROM`, `PUBLIC_URL` | A Resend key, a sender on a verified domain, and the public address | Review notifications by email. Optional: empty means no email is sent |
 | `ALLOW_SIGNUP` | `true` to let people ask for an account; they stay closed until approved | Off by default, so an install never opens itself to strangers |
-| `SIGNUP_CODE`, `SIGNUP_CODE_ROLE` | A private code of 12 or more characters, and `viewer` or `analyst` | Sign-up with no administrator: the right code opens an account at once. Rate limited, checked in constant time, never admin. Empty switches it off |
+| `SIGNUP_CODE`, `SIGNUP_CODE_ROLE` | A private code of 4 or more characters (a 4-digit number works), and `viewer` or `analyst` | Sign-up with no administrator: the right code opens an account at once. Five tries an hour per address, the bot check, and a pause on all codes after 20 wrong ones in an hour. Checked in constant time, never admin. Empty switches it off; with `ALLOW_SIGNUP=false` it is the only way in |
 | `ALLOWED_ORIGINS` | Empty if the site and API share one address; otherwise the exact public address | Origin checks are part of the CSRF defence. Never use a wildcard |
 | `DATABASE_URL` | `postgres://…?sslmode=require` | Encrypt the connection to RDS |
 | `REDIS_URL` | `rediss://…` (TLS) with the auth token | Encrypt the connection to ElastiCache |

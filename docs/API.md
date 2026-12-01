@@ -219,7 +219,7 @@ Each person gets their own message, so nobody sees another address. A message na
 
 ## Self sign-up
 
-Optional, with two ways in that can be used alone or together. `ALLOW_SIGNUP=true` lets people ask for an account, and nothing opens until an administrator approves it. `SIGNUP_CODE` (at least 12 characters) lets a person who knows the code open an account at once, with no administrator. `GET /api/auth/config` reports `signupMode`: `off`, `approval`, `code` or `both`.
+Optional, with two ways in that can be used alone or together. `ALLOW_SIGNUP=true` lets people ask for an account, and nothing opens until an administrator approves it. `SIGNUP_CODE` (4 characters or more, so a 4-digit number works) lets a person who knows the code open an account at once, with no administrator. Set `ALLOW_SIGNUP=false` as well for code-only sign-up. `GET /api/auth/config` reports `signupMode`: `off`, `approval`, `code` or `both`.
 
 | Method and path | Who | Description |
 |---|---|---|
@@ -227,4 +227,4 @@ Optional, with two ways in that can be used alone or together. `ALLOW_SIGNUP=tru
 | `POST /api/auth/login` | anyone | A pending account that gives the right password gets `403` with `details: ["account_pending"]` and no session. A wrong password gets the usual `401` |
 | `PATCH /api/users/:id` | `user:manage` | Body `{ approved: true }` opens a pending account (together with `role` if the person should not be a viewer). Only an approval is accepted, never an un-approval |
 
-The code is compared in constant time, never logged and never part of the audit log, and the five-an-hour limit per address and the bot check apply before it is looked at. A request never grants more than the viewer role, whatever the body says; only the code can open an account, and only as viewer or analyst. The administrators are emailed about a request (when email is on) and the person is emailed when approved. Requests and approvals are in the audit log without passwords or addresses.
+The code is compared in constant time, never logged and never part of the audit log, and the five-an-hour limit per address and the bot check apply before it is looked at. After 20 wrong codes in an hour from all addresses together, every code is refused with `429` and `details: ["code_locked"]` (with `Retry-After`) until the hour ends, so a short code cannot be found by trying every value from many addresses. A request never grants more than the viewer role, whatever the body says; only the code can open an account, and only as viewer or analyst. The administrators are emailed about a request (when email is on) and the person is emailed when approved. Requests and approvals are in the audit log without passwords or addresses.

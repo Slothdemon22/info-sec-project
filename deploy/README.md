@@ -28,7 +28,7 @@ Kept on the server in `~/policytwin/.env`, owner-only, never in git. The app con
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `TURNSTILE_HOSTNAMES` | Cloudflare Turnstile. Leave empty to switch the bot check off |
 | `RESEND_API_KEY`, `MAIL_FROM`, `PUBLIC_URL` | Email through Resend: the key, the sender (on a domain verified in Resend) and the site's address for links. Leave empty to switch email off |
 | `ALLOW_SIGNUP` | `true` lets people ask for an account (an administrator must approve each one). Anything else switches this way off |
-| `SIGNUP_CODE`, `SIGNUP_CODE_ROLE` | A private code of at least 12 characters: whoever gives it gets an open account at once, with no administrator. The role is `viewer` (default) or `analyst`. Empty switches it off. Anyone with the code can read every model, so share it carefully and change it when needed |
+| `SIGNUP_CODE`, `SIGNUP_CODE_ROLE` | A private code of at least 4 characters (a 4-digit number works): whoever gives it gets an open account at once, with no administrator. After 20 wrong codes in an hour from anywhere, codes pause until the hour ends. The role is `viewer` (default) or `analyst`. Empty switches it off. Anyone with the code can read every model, so share it carefully and change it when needed |
 | `IMAGE_TAG` | The version to run. `deploy.sh` changes it |
 | `ALLOWED_ORIGINS` | Empty: the site and the API share one address |
 
