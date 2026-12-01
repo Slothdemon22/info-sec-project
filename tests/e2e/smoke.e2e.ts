@@ -36,7 +36,7 @@ describe("login to export", () => {
     // A visitor at the root gets the front page, and its sign-in link leads to the sign-in page.
     const stranger = await (await s.browser.newContext()).newPage();
     await stranger.goto(s.url);
-    await stranger.getByRole("heading", { level: 1, name: /Six questions for every data flow/ }).waitFor();
+    await stranger.getByRole("heading", { level: 1, name: /Find the weak flow before it ships/ }).waitFor();
     await stranger.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sign in" }).click();
     await stranger.waitForURL("**/login");
 
