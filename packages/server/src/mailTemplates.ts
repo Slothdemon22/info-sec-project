@@ -168,6 +168,24 @@ export function accountApproved(input: { username: string; role: string; link: s
   };
 }
 
+export function accountOpened(input: { username: string; role: string; link: string | null }): Omit<MailMessage, "to"> {
+  const user = oneLine(input.username, 64);
+  const role = oneLine(input.role, 20);
+  return {
+    subject: "Welcome to PolicyTwin",
+    text: text([`Your account ${user} is open, and you are signed in.`, `Role: ${role}.`, "", "If you did not create this account, tell an administrator."], input.link, "Open PolicyTwin"),
+    html: layout({
+      preheader: "Your account is open. You can start modelling now.",
+      pill: { text: "Account open", tone: "good" },
+      title: "Welcome to PolicyTwin",
+      intro: p(`You created the account ${b(user)} with an access code, and it is ready to use. If you did not create it, tell an administrator.`),
+      facts: [["Username", user], ["Role", role]],
+      cta: input.link ? { label: "Open PolicyTwin", url: input.link } : null,
+      home: input.link ? new URL(input.link).origin : null,
+    }),
+  };
+}
+
 export function testMessage(input: { username: string; link: string | null }): Omit<MailMessage, "to"> {
   const user = oneLine(input.username, 64);
   return {

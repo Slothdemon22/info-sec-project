@@ -13,7 +13,7 @@ import { codeMatches, CODE_MAX_LENGTH, signupMode } from "../signupCode";
 import { EmailSchema } from "../mail";
 import { testMessage } from "../mailTemplates";
 import { clearFailures, failureCount, failureTtl, rateLimit, recordFailure } from "../redis";
-import { notifySignupRequested } from "../notify";
+import { notifyAccountOpened, notifySignupRequested } from "../notify";
 import { createUser, findUserById, findUserForLogin, setUserEmail, updatePasswordHash, UserError } from "../users";
 
 const LoginSchema = z.object({
@@ -26,7 +26,8 @@ const LoginSchema = z.object({
 const RegisterSchema = z.object({
   username: z.string().min(1).max(64),
   password: z.string().min(1).max(128),
-  email: z.union([EmailSchema, z.null()]).optional(),
+  /** Required: it is where the welcome, the approval and review notices are sent. */
+  email: EmailSchema,
   turnstileToken: z.string().min(1).max(2048).optional(),
   /** The access code, if the person has one. */
   code: z.string().max(CODE_MAX_LENGTH).optional(),
@@ -68,7 +69,8 @@ export function authRouter(deps: AuthDeps): Router {
     const requestId = requestIdOf(req);
     if (!deps.signup.enabled && !deps.signup.code) return fail(req, res, "NOT_FOUND");
     const parsed = RegisterSchema.safeParse(req.body);
-    if (!parsed.success) return fail(req, res, "VALIDATION_FAILED");
+    // Only the field name is given back, never what was typed.
+    if (!parsed.success) return fail(req, res, "VALIDATION_FAILED", parsed.error.issues.some((i) => i.path[0] === "email") ? ["email: required, as an address like name@example.com"] : undefined);
 
     const limit = await rateLimit(redis, `${keyPrefix}register:ip:${req.ip ?? "unknown"}`, deps.signup.ipLimit, deps.signup.windowSeconds);
     if (!limit.allowed) return tooManyRequests(res, requestId, limit.retryAfterSeconds);
@@ -105,7 +107,7 @@ export function authRouter(deps: AuthDeps): Router {
     const role = instant ? deps.signup.code!.role : "viewer";
 
     try {
-      const user = await createUser(db, { username: parsed.data.username, password: parsed.data.password, role, email: parsed.data.email ?? null, pending: !instant });
+      const user = await createUser(db, { username: parsed.data.username, password: parsed.data.password, role, email: parsed.data.email, pending: !instant });
       await appendAudit(db, {
         actorId: instant ? user.id : null, action: "user_change", target: `user:${user.id}`, outcome: "success",
         details: { action: "register", via: instant ? "code" : "request", role, hasEmail: user.email !== null, requestId: requestId ?? null },
@@ -115,6 +117,7 @@ export function authRouter(deps: AuthDeps): Router {
         res.status(201).json({ status: "pending" });
         return;
       }
+      notifyAccountOpened(deps, req, { userId: user.id, username: user.username, role: user.role });
       // Signed in straight away, the same way a sign-in would.
       const sid = await sessions.create(user.id);
       const session = await sessions.get(sid);

@@ -61,7 +61,10 @@ describe("sign-up with a code", () => {
   let admin: Client;
   let codeOnly: ReturnType<typeof makeApp>;
   let both: ReturnType<typeof makeApp>;
-  const withApp = (a: ReturnType<typeof makeApp>, body: Record<string, unknown>) => request(a).post("/api/auth/register").send({ username: "coder", password: PASS, ...body });
+  const withApp = (a: ReturnType<typeof makeApp>, body: Record<string, unknown>) => {
+    const b = { username: "coder", password: PASS, ...body };
+    return request(a).post("/api/auth/register").send({ email: `${String(b.username).toLowerCase()}@example.com`, ...b });
+  };
   let n = 0;
   const name = () => `coder-${++n}`;
 
@@ -172,6 +175,20 @@ describe("sign-up with a code", () => {
     expect((await withApp(other, { username: name(), code: "4827" })).status).toBe(201);
   });
 
+  it("sends a welcome email to the new address when a code opens the account, and only to that address", async () => {
+    const sent: Array<{ to: string; subject: string; text: string }> = [];
+    const mailing = makeApp(t, { allowSignup: false, signupCode: { code: "4827", role: "analyst" }, signupIpLimit: 100, mail: { apiKey: "re_TestKey_1234567890abcdef", from: "PolicyTwin <no-reply@example.com>", publicUrl: "https://app.example.com", send: async (m) => { sent.push(m); } } });
+    const res = await withApp(mailing, { username: "welcome-me", code: "4827", email: "Welcome@Example.com" });
+    expect(res.status).toBe(201);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(sent.map((m) => m.to)).toEqual(["welcome@example.com"]);
+    expect(sent[0]!.subject).toBe("Welcome to PolicyTwin");
+    expect(sent[0]!.text).toContain("Role: analyst");
+    expect(sent[0]!.text).toContain("https://app.example.com/");
+    expect(JSON.stringify(sent)).not.toContain("4827"); // the code is never in the mail
+    expect(JSON.stringify(sent)).not.toContain(PASS);
+  });
+
   it("needs the bot check when it is on, before the code is looked at", async () => {
     const verify = vi.fn(async ({ token }: { token: string }) => ({ success: token === "good", hostname: "example.test" }));
     const guarded = makeApp(t, { allowSignup: false, signupCode: { code: CODE, role: "viewer" }, signupIpLimit: 100, mail: null, turnstile: { secret: "1x0000000000000000000000000000000AA", siteKey: "1x00000000000000000000AA", hostnames: ["example.test"], verify } });
@@ -195,7 +212,7 @@ describe("sign-up with a code", () => {
   it("is not affected by a request that carries a sign-in cookie of someone else, and still needs that cookie's token like any other write", async () => {
     const without = await request(codeOnly).post("/api/auth/register").set("Cookie", admin.cookie).send({ username: name(), password: PASS, code: CODE });
     expect(without.status).toBe(403); // the cross-site protection applies here too
-    const res = await request(codeOnly).post("/api/auth/register").set("Cookie", admin.cookie).set("X-CSRF-Token", admin.csrf).send({ username: name(), password: PASS, code: CODE });
+    const res = await request(codeOnly).post("/api/auth/register").set("Cookie", admin.cookie).set("X-CSRF-Token", admin.csrf).send({ username: name(), password: PASS, code: CODE, email: "cookie-holder@example.com" });
     expect(res.status).toBe(201);
     expect(res.body.role).toBe("viewer");
     expect((await admin.get("/api/auth/me")).body.role).toBe("admin");

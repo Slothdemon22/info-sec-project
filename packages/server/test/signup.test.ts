@@ -14,7 +14,11 @@ describe("sign-up", () => {
   let admin: Client;
   const sent: MailMessage[] = [];
   const idle = () => new Promise((r) => setTimeout(r, 50));
-  const register = (body: Record<string, unknown>, a = app) => request(a).post("/api/auth/register").send({ username: "newbie", password: PASS, ...body });
+  // Every request carries an address unless a test says otherwise: it is required.
+  const register = (body: Record<string, unknown>, a = app) => {
+    const b = { username: "newbie", password: PASS, ...body };
+    return request(a).post("/api/auth/register").send({ email: `${String(b.username).toLowerCase()}@example.com`, ...b });
+  };
 
   beforeAll(async () => {
     t = await makeTestDb();
@@ -102,6 +106,14 @@ describe("sign-up", () => {
     expect(none.body.error.details).toEqual(["bot_check_missing"]);
     expect((await register({ username: "bot-two", turnstileToken: "bad" }, guarded)).status).toBe(403);
     expect((await register({ username: "bot-three", turnstileToken: "good" }, guarded)).status).toBe(201);
+  });
+
+  it("needs an email address, because that is where the notices go, and says only which field is wrong", async () => {
+    for (const email of [undefined, null, "", "nope"]) {
+      const res = await request(app).post("/api/auth/register").send({ username: "no-mail", password: PASS, ...(email === undefined ? {} : { email }) });
+      expect(res.status, String(email)).toBe(400);
+      expect(res.body.error.details).toEqual(["email: required, as an address like name@example.com"]);
+    }
   });
 
   it("emails the administrators about a request, once, and never the person who asked", async () => {

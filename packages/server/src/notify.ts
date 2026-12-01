@@ -2,7 +2,7 @@ import type { Request } from "express";
 import { appendAudit } from "./audit";
 import type { AuthDeps } from "./auth";
 import { requestIdOf } from "./auth";
-import { accountApproved, reviewDecided, reviewRequested, signupRequested } from "./mailTemplates";
+import { accountApproved, accountOpened, reviewDecided, reviewRequested, signupRequested } from "./mailTemplates";
 import type { MailMessage } from "./mail";
 import { activeAdminRecipients, recipientsByIds, type Recipient } from "./users";
 
@@ -59,6 +59,14 @@ export function notifySignupRequested(deps: AuthDeps, req: Request, input: { use
   deps.mailer?.later(async () => {
     await deliver(deps, "signup_requested", req, await activeAdminRecipients(deps.db), () =>
       signupRequested({ username: input.username, link: link(deps, "/admin") }));
+  });
+}
+
+/** Someone opened an account with the access code: welcome them, so they know the address works and what they can do. */
+export function notifyAccountOpened(deps: AuthDeps, req: Request, input: { userId: string; username: string; role: string }): void {
+  deps.mailer?.later(async () => {
+    await deliver(deps, "account_opened", req, await recipientsByIds(deps.db, [input.userId]), () =>
+      accountOpened({ username: input.username, role: input.role, link: link(deps, "/") }));
   });
 }
 
