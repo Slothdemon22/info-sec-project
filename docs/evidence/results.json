@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generatedAt": "2026-11-28T11:50:14Z",
-    "commit": "28704aa",
+    "generatedAt": "2026-12-02T13:50:11Z",
+    "commit": "b2984d1",
     "node": "v26.13.0",
     "rulesetVersion": "1.1.0"
   },
   "tests": {
-    "files": 77,
-    "total": 1162,
-    "passed": 1162,
+    "files": 91,
+    "total": 1391,
+    "passed": 1391,
     "failed": 0
   },
   "evaluation": {
@@ -34,60 +34,60 @@
     {
       "operation": "GET /api/health",
       "samples": 40,
-      "p50": 0.53,
-      "p95": 0.67,
-      "max": 0.96
+      "p50": 0.55,
+      "p95": 0.72,
+      "max": 1.06
     },
     {
       "operation": "GET /api/models",
       "samples": 40,
-      "p50": 1.25,
-      "p95": 1.36,
-      "max": 1.46
+      "p50": 1.31,
+      "p95": 1.51,
+      "max": 1.59
     },
     {
       "operation": "POST analysis, 3 components",
       "samples": 25,
-      "p50": 4.81,
-      "p95": 5.39,
-      "max": 5.9
+      "p50": 4.66,
+      "p95": 5.08,
+      "max": 5.46
     },
     {
       "operation": "POST analysis, 200 components",
       "samples": 15,
-      "p50": 9.58,
-      "p95": 10.64,
-      "max": 10.64
+      "p50": 10.25,
+      "p95": 12.43,
+      "max": 12.43
     },
     {
       "operation": "GET report (Markdown)",
       "samples": 25,
-      "p50": 3.92,
-      "p95": 4.59,
-      "max": 5.05
+      "p50": 4.03,
+      "p95": 4.25,
+      "max": 4.35
     }
   ],
   "engineLatency": [
     {
       "operation": "10 components, 10 flows",
       "samples": 30,
-      "p50": 0.04,
-      "p95": 0.08,
-      "max": 0.11
+      "p50": 0.08,
+      "p95": 0.12,
+      "max": 0.17
     },
     {
       "operation": "100 components, 100 flows",
       "samples": 30,
-      "p50": 0.16,
-      "p95": 0.46,
-      "max": 1.26
+      "p50": 0.17,
+      "p95": 0.47,
+      "max": 1.45
     },
     {
       "operation": "500 components, 500 flows",
       "samples": 30,
-      "p50": 1.28,
-      "p95": 1.63,
-      "max": 2.05
+      "p50": 1.3,
+      "p95": 1.8,
+      "max": 1.91
     }
   ],
   "coverage": [
@@ -100,10 +100,10 @@
     },
     {
       "area": "Server (packages/server/src)",
-      "lines": 95.9,
-      "statements": 93.7,
-      "functions": 91.8,
-      "branches": 87.3
+      "lines": 95.8,
+      "statements": 93.4,
+      "functions": 93.2,
+      "branches": 87.2
     },
     {
       "area": "Shared (packages/shared/src)",
@@ -119,7 +119,7 @@
       "suite": "auth",
       "input": "POST /api/auth/login",
       "expected": "HttpOnly; SameSite=Strict; Path=/; no Domain",
-      "actual": "sid=<redacted>; Max-Age=28800; Path=/; Expires=Sat, 28 Nov 2026 19:50:03 GMT; HttpOnly; SameSite=Strict",
+      "actual": "sid=<redacted>; Max-Age=28800; Path=/; Expires=Wed, 02 Dec 2026 21:49:58 GMT; HttpOnly; SameSite=Strict",
       "evidence": "Set-Cookie header",
       "pass": true
     },
@@ -129,7 +129,7 @@
       "input": "GET /api/auth/me after 2.2 s idle (idle limit 1 s)",
       "expected": "401",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"39c77613-4493-4d18-8bc1-ad1a65701177\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"6dc10e5b-f57a-4cfc-9161-2ff462342ff4\"}}",
       "pass": true
     },
     {
@@ -313,12 +313,66 @@
       "pass": true
     },
     {
+      "id": "T4-admin-GET-/api/auth/config",
+      "suite": "T4",
+      "input": "GET /api/auth/config as admin",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"turnstileSiteKey\":null,\"emailEnabled\":false,\"signupEnabled\":false,\"signupMode\":\"off\"}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-GET-/api/auth/config",
+      "suite": "T4",
+      "input": "GET /api/auth/config as analyst",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"turnstileSiteKey\":null,\"emailEnabled\":false,\"signupEnabled\":false,\"signupMode\":\"off\"}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-GET-/api/auth/config",
+      "suite": "T4",
+      "input": "GET /api/auth/config as viewer",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"turnstileSiteKey\":null,\"emailEnabled\":false,\"signupEnabled\":false,\"signupMode\":\"off\"}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-POST-/api/auth/register",
+      "suite": "T4",
+      "input": "POST /api/auth/register as admin",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"c851b58e-96bc-4db3-a605-f8561f699c05\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-POST-/api/auth/register",
+      "suite": "T4",
+      "input": "POST /api/auth/register as analyst",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"541e6c0f-ccf5-42fe-b062-07393db33cb2\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-POST-/api/auth/register",
+      "suite": "T4",
+      "input": "POST /api/auth/register as viewer",
+      "expected": "not 401 or 403",
+      "actual": "404",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"8a18d874-ec77-4f13-9520-a7788e174e9a\"}}",
+      "pass": true
+    },
+    {
       "id": "T4-anon-GET-/api/auth/me",
       "suite": "T4",
       "input": "GET /api/auth/me without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"6ffba917-2434-4a89-977c-1cb4e2dc732f\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"a3f21ec7-927e-4ec9-9ffd-60c7ca1148a7\"}}",
       "pass": true
     },
     {
@@ -327,7 +381,7 @@
       "input": "GET /api/auth/me as admin",
       "expected": "not 401 or 403",
       "actual": "200",
-      "evidence": "{\"username\":\"h-admin\",\"role\":\"admin\",\"csrfToken\":\"TMXgzHmFoQArhGP7ggJaryE1xiOautqEQ2fyWYgc-0o\"}",
+      "evidence": "{\"username\":\"h-admin\",\"role\":\"admin\",\"email\":null,\"notifyEmail\":true,\"csrfToken\":\"gfQOrVtD2ydar5wC5nHHv2G-Zdn66rb4yxSn8qvK7GM\"}",
       "pass": true
     },
     {
@@ -336,7 +390,7 @@
       "input": "GET /api/auth/me as analyst",
       "expected": "not 401 or 403",
       "actual": "200",
-      "evidence": "{\"username\":\"h-analyst\",\"role\":\"analyst\",\"csrfToken\":\"-Tg9Ahg4RB2WQ5LohhbM_-wTtJZS6yMblS__T9-0kqk\"}",
+      "evidence": "{\"username\":\"h-analyst\",\"role\":\"analyst\",\"email\":null,\"notifyEmail\":true,\"csrfToken\":\"fV20FPV9him6K-2Iq753sqmMc2cOS08-SvBBVOS2ncs\"}",
       "pass": true
     },
     {
@@ -345,7 +399,79 @@
       "input": "GET /api/auth/me as viewer",
       "expected": "not 401 or 403",
       "actual": "200",
-      "evidence": "{\"username\":\"h-viewer\",\"role\":\"viewer\",\"csrfToken\":\"p3RaD4_PCERpBXA6hGzP_XDL_0QxqmAUjbdKdE6_C38\"}",
+      "evidence": "{\"username\":\"h-viewer\",\"role\":\"viewer\",\"email\":null,\"notifyEmail\":true,\"csrfToken\":\"9i6Ap6XhiXd6_c8hmidhisEQ8GyH38KX328xhYAdYZE\"}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-PUT-/api/auth/email",
+      "suite": "T4",
+      "input": "PUT /api/auth/email without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"21253773-74f0-4481-9aed-affb7dc21a22\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-PUT-/api/auth/email",
+      "suite": "T4",
+      "input": "PUT /api/auth/email as admin",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"email\":null,\"notifyEmail\":true}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-PUT-/api/auth/email",
+      "suite": "T4",
+      "input": "PUT /api/auth/email as analyst",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"email\":null,\"notifyEmail\":true}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-PUT-/api/auth/email",
+      "suite": "T4",
+      "input": "PUT /api/auth/email as viewer",
+      "expected": "not 401 or 403",
+      "actual": "200",
+      "evidence": "{\"email\":null,\"notifyEmail\":true}",
+      "pass": true
+    },
+    {
+      "id": "T4-anon-POST-/api/auth/email/test",
+      "suite": "T4",
+      "input": "POST /api/auth/email/test without a session",
+      "expected": "401 or 403 with a generic body",
+      "actual": "401",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"258f6a39-3003-41d4-b809-70a3bc492ea3\"}}",
+      "pass": true
+    },
+    {
+      "id": "T4-admin-POST-/api/auth/email/test",
+      "suite": "T4",
+      "input": "POST /api/auth/email/test as admin",
+      "expected": "not 401 or 403",
+      "actual": "409",
+      "evidence": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"The request conflicts with the current state.\",\"requestId\":\"1aa719d3-e4a9-4163-ab25-533834f43a6b\",\"details\":[\"mail: email is not set up on this server\"]}}",
+      "pass": true
+    },
+    {
+      "id": "T4-analyst-POST-/api/auth/email/test",
+      "suite": "T4",
+      "input": "POST /api/auth/email/test as analyst",
+      "expected": "not 401 or 403",
+      "actual": "409",
+      "evidence": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"The request conflicts with the current state.\",\"requestId\":\"c7a6ef2e-f2af-464a-a2aa-15f74f0c62ec\",\"details\":[\"mail: email is not set up on this server\"]}}",
+      "pass": true
+    },
+    {
+      "id": "T4-viewer-POST-/api/auth/email/test",
+      "suite": "T4",
+      "input": "POST /api/auth/email/test as viewer",
+      "expected": "not 401 or 403",
+      "actual": "409",
+      "evidence": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"The request conflicts with the current state.\",\"requestId\":\"ab76aeda-d121-41d2-88eb-75fd21fedec6\",\"details\":[\"mail: email is not set up on this server\"]}}",
       "pass": true
     },
     {
@@ -354,7 +480,7 @@
       "input": "GET /api/auth/permissions without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"79282e88-f5e5-4ebf-9d0c-2e1ce1f060e7\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"36027fa5-b0fe-466e-b03a-3e24ee3b794e\"}}",
       "pass": true
     },
     {
@@ -390,7 +516,7 @@
       "input": "POST /api/auth/password without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"927e1726-b6a1-4ee0-b48c-e19fb1d0f273\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"b65d458c-275a-4b38-a84b-946feb5cee61\"}}",
       "pass": true
     },
     {
@@ -399,7 +525,7 @@
       "input": "POST /api/auth/password as admin",
       "expected": "not 401 or 403",
       "actual": "400",
-      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"e40d6ac3-7192-406b-9b49-ac54075cff65\"}}",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"28c5741c-47fe-439a-9a81-38590b67095a\"}}",
       "pass": true
     },
     {
@@ -408,7 +534,7 @@
       "input": "POST /api/auth/password as analyst",
       "expected": "not 401 or 403",
       "actual": "400",
-      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"4629aa81-73eb-4d8b-935d-a68b19c3aca6\"}}",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"1918a48f-739d-40b3-8ed6-24eda32d49e0\"}}",
       "pass": true
     },
     {
@@ -417,7 +543,7 @@
       "input": "POST /api/auth/password as viewer",
       "expected": "not 401 or 403",
       "actual": "400",
-      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"d671df74-9085-4a26-b5e4-4f924f66c01d\"}}",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"04d41dd5-2cd3-46ba-99c8-4113d46b9157\"}}",
       "pass": true
     },
     {
@@ -426,7 +552,7 @@
       "input": "GET /api/users without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"21739b53-bf00-4264-a15a-317f5e11be33\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"ad0f2a9b-620d-4b9f-a219-9aff25cc3727\"}}",
       "pass": true
     },
     {
@@ -435,7 +561,7 @@
       "input": "GET /api/users as admin",
       "expected": "not 401 or 403",
       "actual": "200",
-      "evidence": "{\"users\":[{\"id\":\"e800f87d-799c-4391-bddb-602fdb1cf3a6\",\"username\":\"h-admin\",\"role\":\"admin\",\"disabled\":false,\"createdAt\":\"2026-11-28T11:50:04.662Z\"},{\"id\":\"978fe820-aaef-496a-bbbe-69b4c5bb7eb8\",\"userna",
+      "evidence": "{\"users\":[{\"id\":\"e269540a-48f0-4ecf-8770-fd15995703d5\",\"username\":\"h-admin\",\"role\":\"admin\",\"disabled\":false,\"createdAt\":\"2026-12-02T13:50:00.283Z\",\"email\":null,\"notifyEmail\":true,\"pending\":false},{\"id",
       "pass": true
     },
     {
@@ -444,7 +570,7 @@
       "input": "GET /api/users as analyst",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"de94d402-df85-4d96-9e0c-6465f8681261\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"45163f05-7e83-48db-b603-5ef25c4e0f00\"}}",
       "pass": true
     },
     {
@@ -453,7 +579,7 @@
       "input": "GET /api/users as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"5542add6-d2a7-4ffc-aafe-512d9920b1bc\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"175e9d09-6273-41d6-8394-8319267718fc\"}}",
       "pass": true
     },
     {
@@ -462,7 +588,7 @@
       "input": "POST /api/users without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"f21c5b84-68e5-4bb3-bdce-d87d4cf8f871\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"205d3ac7-7b76-4e25-b7fc-a9e1c83eeb43\"}}",
       "pass": true
     },
     {
@@ -471,7 +597,7 @@
       "input": "POST /api/users as admin",
       "expected": "not 401 or 403",
       "actual": "400",
-      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"d44c7afb-f606-4f00-9ef5-767ba42cebee\",\"details\":[\"username: Invalid input: expected string, received undefined\"",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"18072cd3-86ea-48af-9beb-918018699d17\",\"details\":[\"username: Invalid input: expected string, received undefined\"",
       "pass": true
     },
     {
@@ -480,7 +606,7 @@
       "input": "POST /api/users as analyst",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"7fc4cd64-dd87-49e3-b5ec-928f6c7b3a7d\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"f933f46d-c7b5-4ec0-b725-30aa1810108a\"}}",
       "pass": true
     },
     {
@@ -489,7 +615,7 @@
       "input": "POST /api/users as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"8cc4e4bc-b7c1-4943-b166-5c4a607b5405\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"23eb9b1c-3769-4c39-aeec-4136aadcb02e\"}}",
       "pass": true
     },
     {
@@ -498,7 +624,7 @@
       "input": "PATCH /api/users/:id without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"ea609a7c-5d90-4694-b901-ce073ab7cda7\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"b775421c-5397-47a5-8eba-03749cc8b6a7\"}}",
       "pass": true
     },
     {
@@ -507,7 +633,7 @@
       "input": "PATCH /api/users/:id as admin",
       "expected": "not 401 or 403",
       "actual": "400",
-      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"274512f6-56b6-47a0-b74a-87019947a7b5\",\"details\":[\"(root): Provide role or disabled.\"]}}",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"708e4367-54d4-40ac-8a55-02d5e8fbc774\",\"details\":[\"(root): Provide role, disabled, email, notifyEmail or approve",
       "pass": true
     },
     {
@@ -516,7 +642,7 @@
       "input": "PATCH /api/users/:id as analyst",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"fe793c6b-c70f-4e69-b490-b828a87f3d50\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"e4a1d44a-f0f0-43f7-80a3-b8659da97ae9\"}}",
       "pass": true
     },
     {
@@ -525,7 +651,7 @@
       "input": "PATCH /api/users/:id as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"9ccc8da9-c266-4f5f-bdff-3ae450393ecb\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"6e57ce81-082c-4e79-8311-7d2b2e730e0e\"}}",
       "pass": true
     },
     {
@@ -534,7 +660,7 @@
       "input": "POST /api/users/:id/password without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"a762a765-2f35-45e1-873e-c95982e19897\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"16ca9cba-f540-4ea3-a477-0577d92dd2bf\"}}",
       "pass": true
     },
     {
@@ -543,7 +669,7 @@
       "input": "POST /api/users/:id/password as admin",
       "expected": "not 401 or 403",
       "actual": "400",
-      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"61087c8b-6bf1-4db4-8189-3bd7e0094a40\",\"details\":[\"password: Invalid input: expected string, received undefined\"",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"f7f5bd20-4ebc-4b59-b649-274cebb8ec8e\",\"details\":[\"password: Invalid input: expected string, received undefined\"",
       "pass": true
     },
     {
@@ -552,7 +678,7 @@
       "input": "POST /api/users/:id/password as analyst",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"934e47b3-2a9e-4d03-88b3-a73e279520b5\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"eb3f4e6e-ee7d-41fc-abc8-07df43437bd7\"}}",
       "pass": true
     },
     {
@@ -561,7 +687,7 @@
       "input": "POST /api/users/:id/password as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"bdbfb7a0-d112-4507-8c7a-b8006e12231a\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"17bec958-cc6e-4dd4-aa8f-5373172eac1e\"}}",
       "pass": true
     },
     {
@@ -570,7 +696,7 @@
       "input": "GET /api/config without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"3c7759f8-bf59-4ef9-bcb0-74c817ee3f4e\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"b01d2d86-ba50-4b65-a537-c4b5c5c2ca27\"}}",
       "pass": true
     },
     {
@@ -579,7 +705,7 @@
       "input": "GET /api/config as admin",
       "expected": "not 401 or 403",
       "actual": "200",
-      "evidence": "{\"thresholds\":{\"medium\":6,\"high\":12,\"critical\":20},\"disabledRules\":[],\"updated\":{\"thresholds\":{\"updatedBy\":null,\"updatedAt\":\"2026-11-28T11:50:04.593Z\"},\"disabledRules\":{\"updatedBy\":null,\"updatedAt\":\"2",
+      "evidence": "{\"thresholds\":{\"medium\":6,\"high\":12,\"critical\":20},\"disabledRules\":[],\"updated\":{\"thresholds\":{\"updatedBy\":null,\"updatedAt\":\"2026-12-02T13:50:00.198Z\"},\"disabledRules\":{\"updatedBy\":null,\"updatedAt\":\"2",
       "pass": true
     },
     {
@@ -588,7 +714,7 @@
       "input": "GET /api/config as analyst",
       "expected": "not 401 or 403",
       "actual": "200",
-      "evidence": "{\"thresholds\":{\"medium\":6,\"high\":12,\"critical\":20},\"disabledRules\":[],\"updated\":{\"thresholds\":{\"updatedBy\":null,\"updatedAt\":\"2026-11-28T11:50:04.593Z\"},\"disabledRules\":{\"updatedBy\":null,\"updatedAt\":\"2",
+      "evidence": "{\"thresholds\":{\"medium\":6,\"high\":12,\"critical\":20},\"disabledRules\":[],\"updated\":{\"thresholds\":{\"updatedBy\":null,\"updatedAt\":\"2026-12-02T13:50:00.198Z\"},\"disabledRules\":{\"updatedBy\":null,\"updatedAt\":\"2",
       "pass": true
     },
     {
@@ -597,7 +723,7 @@
       "input": "GET /api/config as viewer",
       "expected": "not 401 or 403",
       "actual": "200",
-      "evidence": "{\"thresholds\":{\"medium\":6,\"high\":12,\"critical\":20},\"disabledRules\":[],\"updated\":{\"thresholds\":{\"updatedBy\":null,\"updatedAt\":\"2026-11-28T11:50:04.593Z\"},\"disabledRules\":{\"updatedBy\":null,\"updatedAt\":\"2",
+      "evidence": "{\"thresholds\":{\"medium\":6,\"high\":12,\"critical\":20},\"disabledRules\":[],\"updated\":{\"thresholds\":{\"updatedBy\":null,\"updatedAt\":\"2026-12-02T13:50:00.198Z\"},\"disabledRules\":{\"updatedBy\":null,\"updatedAt\":\"2",
       "pass": true
     },
     {
@@ -606,7 +732,7 @@
       "input": "PUT /api/config/risk-thresholds without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"213499fb-0f8b-460d-a40f-141a37e95000\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"8e26556c-1ab7-43c1-8f60-8a722f93c0a3\"}}",
       "pass": true
     },
     {
@@ -615,7 +741,7 @@
       "input": "PUT /api/config/risk-thresholds as admin",
       "expected": "not 401 or 403",
       "actual": "400",
-      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"eec89772-2910-479f-88b1-a9dff9c9d90c\",\"details\":[\"medium: Invalid input: expected number, received undefined\",\"",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"741eb248-92ca-41ca-9804-4999c4a9c60a\",\"details\":[\"medium: Invalid input: expected number, received undefined\",\"",
       "pass": true
     },
     {
@@ -624,7 +750,7 @@
       "input": "PUT /api/config/risk-thresholds as analyst",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"5347df5d-61ee-4455-a2ff-be348c4036f0\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"d075239f-03e7-4671-8dd4-82ac24f1c8d4\"}}",
       "pass": true
     },
     {
@@ -633,7 +759,7 @@
       "input": "PUT /api/config/risk-thresholds as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"98928516-625f-4a6d-a1b6-bf0e9b4e2dea\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"7e324c62-5e4f-4108-8e13-bb6990d9fe63\"}}",
       "pass": true
     },
     {
@@ -642,7 +768,7 @@
       "input": "PUT /api/config/disabled-rules without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"76c20ce8-cfc9-457f-b5cd-708612f1359e\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"1ece6ff8-672d-4329-a415-77a34ea2c9db\"}}",
       "pass": true
     },
     {
@@ -651,7 +777,7 @@
       "input": "PUT /api/config/disabled-rules as admin",
       "expected": "not 401 or 403",
       "actual": "400",
-      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"cb418f3b-0780-4787-8ad1-56be4c4a544d\",\"details\":[\"rules: Invalid input: expected array, received undefined\"]}}",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"e6a101fd-6456-4d9c-8a8b-34131708d878\",\"details\":[\"rules: Invalid input: expected array, received undefined\"]}}",
       "pass": true
     },
     {
@@ -660,7 +786,7 @@
       "input": "PUT /api/config/disabled-rules as analyst",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"9b0508f1-87b1-4d13-ac7c-4c6d4daf9497\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"2ab69ae6-d014-4e7c-ba5c-44a02e7a5af3\"}}",
       "pass": true
     },
     {
@@ -669,7 +795,7 @@
       "input": "PUT /api/config/disabled-rules as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"b22e1282-5ffd-486d-862e-330bf33d022a\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"059e7002-63d1-4b83-8699-6dfca338cc1b\"}}",
       "pass": true
     },
     {
@@ -678,7 +804,7 @@
       "input": "GET /api/audit without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"04187bc9-b844-4a88-9336-9808866f02b2\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"38f77e45-05c7-48ca-a314-0a27f90c38ba\"}}",
       "pass": true
     },
     {
@@ -687,7 +813,7 @@
       "input": "GET /api/audit as admin",
       "expected": "not 401 or 403",
       "actual": "200",
-      "evidence": "{\"events\":[{\"id\":15,\"timestamp\":\"2026-11-28T11:50:04.973Z\",\"actor\":\"h-viewer\",\"action\":\"access_denied\",\"target\":\"PUT /api/config/disabled-rules\",\"outcome\":\"denied\",\"details\":{\"permission\":\"config:writ",
+      "evidence": "{\"events\":[{\"id\":18,\"timestamp\":\"2026-12-02T13:50:00.720Z\",\"actor\":\"h-viewer\",\"action\":\"access_denied\",\"target\":\"PUT /api/config/disabled-rules\",\"outcome\":\"denied\",\"details\":{\"permission\":\"config:writ",
       "pass": true
     },
     {
@@ -696,7 +822,7 @@
       "input": "GET /api/audit as analyst",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"d6ec73d6-e65b-4e07-aa4e-81b1f89ae60a\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"1957d2a4-74dc-4eac-8e6e-6567956578fb\"}}",
       "pass": true
     },
     {
@@ -705,7 +831,7 @@
       "input": "GET /api/audit as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"1f62e97a-dbd7-47f4-a26b-a1a021ebe68d\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"2e9b6a3e-3560-460e-bf41-f9ad484d7591\"}}",
       "pass": true
     },
     {
@@ -714,7 +840,7 @@
       "input": "GET /api/audit/verify without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"20ef1af9-9fb3-4177-8c66-b02fda612fda\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"0b16d196-0f9b-4a5f-8b8f-2474239b2566\"}}",
       "pass": true
     },
     {
@@ -723,7 +849,7 @@
       "input": "GET /api/audit/verify as admin",
       "expected": "not 401 or 403",
       "actual": "200",
-      "evidence": "{\"intact\":true,\"brokenAt\":null,\"events\":17,\"checkedAt\":\"2026-11-28T11:50:05.009Z\"}",
+      "evidence": "{\"intact\":true,\"brokenAt\":null,\"events\":20,\"checkedAt\":\"2026-12-02T13:50:00.764Z\"}",
       "pass": true
     },
     {
@@ -732,7 +858,7 @@
       "input": "GET /api/audit/verify as analyst",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"92e2949a-bcdf-4f26-8f32-4fc0f6fecf68\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"f612a9c5-8e49-4c06-8f56-241508a9a377\"}}",
       "pass": true
     },
     {
@@ -741,7 +867,7 @@
       "input": "GET /api/audit/verify as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"52b792e6-180e-445a-b1b9-04e0d6ee7b18\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"f3360f3e-e714-4e3f-85d9-56bf7774fe0e\"}}",
       "pass": true
     },
     {
@@ -750,7 +876,7 @@
       "input": "GET /api/models without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"f724343c-fdf1-41c1-bb59-1329ecbff90e\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"6ba7c03b-6359-446f-ba91-8574c6e369d1\"}}",
       "pass": true
     },
     {
@@ -786,7 +912,7 @@
       "input": "POST /api/models without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"b35926c0-c884-43a7-8343-a13866120f5b\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"dab82da8-d753-4c02-9d98-0a4e90dfea02\"}}",
       "pass": true
     },
     {
@@ -795,7 +921,7 @@
       "input": "POST /api/models as admin",
       "expected": "not 401 or 403",
       "actual": "400",
-      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"706b3349-6fb0-44f2-b770-a6fbb916ffa0\",\"details\":[\"name: Invalid input: expected string, received undefined\"]}}",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"8117de65-6b50-406c-9e65-d4b230d3ce1a\",\"details\":[\"name: Invalid input: expected string, received undefined\"]}}",
       "pass": true
     },
     {
@@ -804,7 +930,7 @@
       "input": "POST /api/models as analyst",
       "expected": "not 401 or 403",
       "actual": "400",
-      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"2b560de6-df1f-4a7f-9a54-7a6482584fd4\",\"details\":[\"name: Invalid input: expected string, received undefined\"]}}",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"df49ea85-45e6-4c8d-b303-61e1dac58521\",\"details\":[\"name: Invalid input: expected string, received undefined\"]}}",
       "pass": true
     },
     {
@@ -813,7 +939,7 @@
       "input": "POST /api/models as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"4fe19e78-a162-4f49-be85-372a6244da34\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"8285e15c-08c5-4c6f-aada-a659eacc515b\"}}",
       "pass": true
     },
     {
@@ -822,7 +948,7 @@
       "input": "POST /api/models/import without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"c7796807-f636-4bcb-90af-a3821437841b\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"82094a60-a6d8-40c2-a172-5662d7bdbca0\"}}",
       "pass": true
     },
     {
@@ -831,7 +957,7 @@
       "input": "POST /api/models/import as admin",
       "expected": "not 401 or 403",
       "actual": "400",
-      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"08ee7bb4-97c7-4e2f-a8e2-a47c45eba516\",\"details\":[\"name: Invalid input: expected string, received undefined\",\"co",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"47de9e30-17af-44ee-a868-2d41dc68e625\",\"details\":[\"name: Invalid input: expected string, received undefined\",\"co",
       "pass": true
     },
     {
@@ -840,7 +966,7 @@
       "input": "POST /api/models/import as analyst",
       "expected": "not 401 or 403",
       "actual": "400",
-      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"47a066ff-45a3-4ddf-9af0-6d88a8b47b18\",\"details\":[\"name: Invalid input: expected string, received undefined\",\"co",
+      "evidence": "{\"error\":{\"code\":\"VALIDATION_FAILED\",\"message\":\"The request was not valid.\",\"requestId\":\"fb9a3433-968a-4831-8f38-dfbadec63ace\",\"details\":[\"name: Invalid input: expected string, received undefined\",\"co",
       "pass": true
     },
     {
@@ -849,7 +975,7 @@
       "input": "POST /api/models/import as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"0cbc343d-8754-4cbf-84df-c21b09068925\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"d233fac1-109b-489c-b40f-76bad6ebfedf\"}}",
       "pass": true
     },
     {
@@ -858,7 +984,7 @@
       "input": "GET /api/models/:id without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"6b2b6de6-bc6a-4e6f-baee-9c5d9de0366a\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"964cf4d5-c607-4c58-929a-05231ab82857\"}}",
       "pass": true
     },
     {
@@ -867,7 +993,7 @@
       "input": "GET /api/models/:id as admin",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"47691241-9d96-4025-a006-4843ac53e907\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"4c260a48-10eb-445f-8093-a845d5d1e095\"}}",
       "pass": true
     },
     {
@@ -876,7 +1002,7 @@
       "input": "GET /api/models/:id as analyst",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"14d14083-7d01-4cbf-b30e-77d2f0630d72\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"38e5f865-bbbb-4aa6-b4a2-d8a83cbe7896\"}}",
       "pass": true
     },
     {
@@ -885,7 +1011,7 @@
       "input": "GET /api/models/:id as viewer",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"6aefb822-0504-488a-aab0-e017a6a05779\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"e6aed359-04cf-4098-9775-9acfa8418b7c\"}}",
       "pass": true
     },
     {
@@ -894,7 +1020,7 @@
       "input": "PATCH /api/models/:id without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"f9529aa0-a503-4dfc-9005-e8f0f4258baa\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"049aae66-3c66-4217-b1b9-16730e669ef1\"}}",
       "pass": true
     },
     {
@@ -903,7 +1029,7 @@
       "input": "PATCH /api/models/:id as admin",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"797f5494-8d92-45ec-bafa-837f422aee0f\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"d55529f5-6edb-412b-b5a0-76c78a560f14\"}}",
       "pass": true
     },
     {
@@ -912,7 +1038,7 @@
       "input": "PATCH /api/models/:id as analyst",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"eac5309d-0dcc-4099-afb2-845caf6e9a9c\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"4e1fa3ca-cdb6-43ff-a8a2-e4bc92b3d18e\"}}",
       "pass": true
     },
     {
@@ -921,7 +1047,7 @@
       "input": "PATCH /api/models/:id as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"d8cdec36-332e-4b4c-9c3e-8099665e379f\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"c4c3fc85-b7c2-4523-91f6-7dc0b0e91a07\"}}",
       "pass": true
     },
     {
@@ -930,7 +1056,7 @@
       "input": "PUT /api/models/:id/body without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"5c3da8dc-0c7a-49be-a636-7a1e20838554\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"1c5c6e75-f6d0-470a-ad28-d711adfabfc6\"}}",
       "pass": true
     },
     {
@@ -939,7 +1065,7 @@
       "input": "PUT /api/models/:id/body as admin",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"d02457ca-5ade-4064-a1b8-7b622df092ea\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"046a08be-a400-4a66-9e4b-537529ab72ce\"}}",
       "pass": true
     },
     {
@@ -948,7 +1074,7 @@
       "input": "PUT /api/models/:id/body as analyst",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"af08ad5c-b898-43a5-a955-4087cbb3baa0\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"c0f08659-1bed-4994-a8fa-650c10620eb3\"}}",
       "pass": true
     },
     {
@@ -957,7 +1083,7 @@
       "input": "PUT /api/models/:id/body as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"04e81ddf-d8b3-4693-b909-b4bc08e1b8d3\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"849ea309-8b9c-4ff9-90b7-a6e0925bbc1f\"}}",
       "pass": true
     },
     {
@@ -966,7 +1092,7 @@
       "input": "DELETE /api/models/:id without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"4976be24-7b7a-4a08-ac13-18d468a2e230\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"9d6a0cc9-30b6-4021-a68f-54ebfccfade8\"}}",
       "pass": true
     },
     {
@@ -975,7 +1101,7 @@
       "input": "DELETE /api/models/:id as admin",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"583c9e8d-79ef-41b5-b22e-a84524c5b02c\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"f895eb83-5608-4772-95fd-03063deb43a5\"}}",
       "pass": true
     },
     {
@@ -984,7 +1110,7 @@
       "input": "DELETE /api/models/:id as analyst",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"6935d73e-78d3-4651-a3b2-6c69722e599a\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"fb989f27-9739-4d7e-98af-9ed89fdb104a\"}}",
       "pass": true
     },
     {
@@ -993,7 +1119,7 @@
       "input": "DELETE /api/models/:id as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"722362b8-257c-43bf-a70d-1a9a51b388b3\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"42da0f8f-52b5-41a2-a93f-835bcb9c2a5a\"}}",
       "pass": true
     },
     {
@@ -1002,7 +1128,7 @@
       "input": "POST /api/models/:id/analysis without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"3e0aeb7a-508a-416e-a6c6-ac87c30a8760\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"c6e2a8e7-8590-408f-b8fd-34b09671fbb7\"}}",
       "pass": true
     },
     {
@@ -1011,7 +1137,7 @@
       "input": "POST /api/models/:id/analysis as admin",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"7580c6bf-ec1b-4011-a3a3-043840c1287c\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"b5f7877c-447a-4cbc-adc9-1a4a8583ffbb\"}}",
       "pass": true
     },
     {
@@ -1020,7 +1146,7 @@
       "input": "POST /api/models/:id/analysis as analyst",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"2500bd5c-a5ff-4a93-b299-77c35f1e41cd\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"ec5665e1-e2ec-4f65-981c-895eefb7669d\"}}",
       "pass": true
     },
     {
@@ -1029,7 +1155,7 @@
       "input": "POST /api/models/:id/analysis as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"a37cae63-beca-40ad-be6f-bd420297bc91\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"853a52ef-6c0c-411a-9de8-52917e8e2f27\"}}",
       "pass": true
     },
     {
@@ -1038,7 +1164,7 @@
       "input": "GET /api/models/:id/analyses without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"28d590bc-0076-4ed9-9934-aa70f1a431b6\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"6caecae6-40a2-4447-b280-b23de84feeb7\"}}",
       "pass": true
     },
     {
@@ -1047,7 +1173,7 @@
       "input": "GET /api/models/:id/analyses as admin",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"7251a445-3909-4d97-a5b3-225ab11fcc8b\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"85beaf5a-8c3a-4017-b588-3ae208b4e088\"}}",
       "pass": true
     },
     {
@@ -1056,7 +1182,7 @@
       "input": "GET /api/models/:id/analyses as analyst",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"2550ea4e-976e-4c3d-a1f5-955313ad9cd4\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"0ad446de-4813-4cac-98af-791f79a58290\"}}",
       "pass": true
     },
     {
@@ -1065,7 +1191,7 @@
       "input": "GET /api/models/:id/analyses as viewer",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"9638d378-76a1-4a83-b257-cd79a8824d27\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"d38df2ca-ab1d-4d6c-8053-d4f71f9d4524\"}}",
       "pass": true
     },
     {
@@ -1074,7 +1200,7 @@
       "input": "GET /api/analyses/:id without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"37dc49f4-1821-4dc3-9fe5-49b8ad2482b9\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"0b573f44-bd78-4eb8-bb68-e254949780f3\"}}",
       "pass": true
     },
     {
@@ -1083,7 +1209,7 @@
       "input": "GET /api/analyses/:id as admin",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"3ae3018e-b8df-4371-97fa-859c26ae73a9\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"5438e571-8641-4235-bf9a-e5c4256867c5\"}}",
       "pass": true
     },
     {
@@ -1092,7 +1218,7 @@
       "input": "GET /api/analyses/:id as analyst",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"c8bc9fe2-812f-4dc3-8a13-8d44777f7908\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"74318665-d6e0-4e6d-bf48-f6c618487655\"}}",
       "pass": true
     },
     {
@@ -1101,7 +1227,7 @@
       "input": "GET /api/analyses/:id as viewer",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"22123093-1159-4edb-b67f-df98c5354e3b\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"5451c2fb-a685-4189-a72d-b1ad4320d287\"}}",
       "pass": true
     },
     {
@@ -1110,7 +1236,7 @@
       "input": "GET /api/analyses/:id/reproduce without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"c6159787-de51-4d4c-bcb6-2f3b861b6cff\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"4d09d0a0-4640-446b-bba2-428f5bed4dae\"}}",
       "pass": true
     },
     {
@@ -1119,7 +1245,7 @@
       "input": "GET /api/analyses/:id/reproduce as admin",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"b81445e0-d2e1-4b2b-bcc9-d0b40f526783\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"8b499bf2-0628-472f-8c70-485b3d8e7c88\"}}",
       "pass": true
     },
     {
@@ -1128,7 +1254,7 @@
       "input": "GET /api/analyses/:id/reproduce as analyst",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"3ffff7d1-ebd2-4c8a-8296-4c1edb52ba82\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"e9b702d8-d236-4608-b98b-6b95f3822b89\"}}",
       "pass": true
     },
     {
@@ -1137,7 +1263,7 @@
       "input": "GET /api/analyses/:id/reproduce as viewer",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"8b2e3f9c-ab37-4825-8caf-596488ec07e9\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"76c9d317-c9ec-4a5e-a342-0f4ec333cb4a\"}}",
       "pass": true
     },
     {
@@ -1146,7 +1272,7 @@
       "input": "GET /api/models/:id/versions without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"7f5b2cd1-ae11-474c-8f33-7f983a6c5061\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"9f82de9b-3809-4fc1-8d9d-9f4a20091fcc\"}}",
       "pass": true
     },
     {
@@ -1155,7 +1281,7 @@
       "input": "GET /api/models/:id/versions as admin",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"a2f0b9bd-711f-474d-a164-e6d1ae8af31f\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"93c7c365-c0fc-4189-bf03-ab6f1f5d00ae\"}}",
       "pass": true
     },
     {
@@ -1164,7 +1290,7 @@
       "input": "GET /api/models/:id/versions as analyst",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"bba415d2-7737-4842-a05b-48b8f05d8ad2\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"6230ff18-4507-47fa-9b61-a9c9eea10e2a\"}}",
       "pass": true
     },
     {
@@ -1173,7 +1299,7 @@
       "input": "GET /api/models/:id/versions as viewer",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"41d9acc1-1db5-4fee-ad22-40eab445e92f\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"25aeb750-0395-4c01-b380-103cb9f542f1\"}}",
       "pass": true
     },
     {
@@ -1182,7 +1308,7 @@
       "input": "GET /api/models/:id/versions/:n without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"fedbc1ec-e3d1-4e9f-9db1-7b84a483b22f\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"65db675b-8684-405b-9f90-b4152e8f6c1e\"}}",
       "pass": true
     },
     {
@@ -1191,7 +1317,7 @@
       "input": "GET /api/models/:id/versions/:n as admin",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"44682fb6-b9e4-49fd-b219-e41d6a8f6cfe\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"e379eb55-267a-4cdf-9ce3-527dd999aa07\"}}",
       "pass": true
     },
     {
@@ -1200,7 +1326,7 @@
       "input": "GET /api/models/:id/versions/:n as analyst",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"e6a47332-aa7a-4f06-8887-805fbe9b299f\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"8a08ec9a-e4f8-4394-975b-ec7b11266c8d\"}}",
       "pass": true
     },
     {
@@ -1209,7 +1335,7 @@
       "input": "GET /api/models/:id/versions/:n as viewer",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"b0b2639c-9f69-4231-af24-d08d8bcedc51\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"0794c14c-c763-42d9-a77d-9e2331632651\"}}",
       "pass": true
     },
     {
@@ -1218,7 +1344,7 @@
       "input": "POST /api/models/:id/versions without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"837401d0-2f1d-4199-aede-7f6ee1bca905\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"0fbefeca-30a5-462f-89da-6b71a54c6c69\"}}",
       "pass": true
     },
     {
@@ -1227,7 +1353,7 @@
       "input": "POST /api/models/:id/versions as admin",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"7f8ea722-6271-43d1-a8b6-c11fa1bc985e\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"d1e33c0f-4047-4f24-b1db-cecd7e960033\"}}",
       "pass": true
     },
     {
@@ -1236,7 +1362,7 @@
       "input": "POST /api/models/:id/versions as analyst",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"73cf389b-b4b0-47c8-b67b-260a4fe483c4\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"af186754-0a82-4759-943b-e3b7ebed53cd\"}}",
       "pass": true
     },
     {
@@ -1245,7 +1371,7 @@
       "input": "POST /api/models/:id/versions as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"785f0ee3-5ef8-47d0-bd3d-e17789e3f617\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"d26d5f4c-f65b-4367-8d09-b6365c47ca2c\"}}",
       "pass": true
     },
     {
@@ -1254,7 +1380,7 @@
       "input": "GET /api/models/:id/compare without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"12028c52-20b6-4eda-bbca-478264ce01d8\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"b2fc81de-f7b8-423d-ab58-e6da441d7dc0\"}}",
       "pass": true
     },
     {
@@ -1263,7 +1389,7 @@
       "input": "GET /api/models/:id/compare as admin",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"030d99c7-5024-488a-9b51-7437c2193b65\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"7ee4b75b-5311-46aa-a626-aaa8a40b41f1\"}}",
       "pass": true
     },
     {
@@ -1272,7 +1398,7 @@
       "input": "GET /api/models/:id/compare as analyst",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"be4f1b54-a75c-4ec8-b8a6-ba863f31fceb\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"0278915d-1967-4e19-994a-5fafa147999c\"}}",
       "pass": true
     },
     {
@@ -1281,7 +1407,7 @@
       "input": "GET /api/models/:id/compare as viewer",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"acc1e092-d94a-4797-8341-a923a0cf0c7c\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"5ab8348d-9881-4ede-a9b2-429ff4644446\"}}",
       "pass": true
     },
     {
@@ -1290,7 +1416,7 @@
       "input": "GET /api/models/:id/versions/:n/report without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"b821f7d5-b7e5-49c2-9e8d-fa779c3064d3\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"ca052b29-848a-46a2-bd1e-3d4240b7d406\"}}",
       "pass": true
     },
     {
@@ -1299,7 +1425,7 @@
       "input": "GET /api/models/:id/versions/:n/report as admin",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"97ba3158-f2d1-4c18-9f00-fce34b781544\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"eafad4f7-4e18-4ea4-a582-9bc16aa20732\"}}",
       "pass": true
     },
     {
@@ -1308,7 +1434,7 @@
       "input": "GET /api/models/:id/versions/:n/report as analyst",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"44acd820-c503-49a7-84d6-a788fbf13520\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"ee4938d9-9407-4198-b3d6-b79c91b2e8ef\"}}",
       "pass": true
     },
     {
@@ -1317,7 +1443,7 @@
       "input": "GET /api/models/:id/versions/:n/report as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"7aefc50f-ad73-4314-b680-c9f11fd36d9c\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"4a22b763-ab27-488e-8d6c-e31f9887af53\"}}",
       "pass": true
     },
     {
@@ -1326,7 +1452,7 @@
       "input": "POST /api/models/:id/versions/:n/submit without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"82abcc3b-0ec4-4361-9822-70356e409eab\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"b95ec218-ea32-49fb-951d-ca6b576d6720\"}}",
       "pass": true
     },
     {
@@ -1335,7 +1461,7 @@
       "input": "POST /api/models/:id/versions/:n/submit as admin",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"bdb44db5-761b-4d91-b5db-42e89322d43a\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"c222159e-3ea3-4740-ad4d-7934bf1689dc\"}}",
       "pass": true
     },
     {
@@ -1344,7 +1470,7 @@
       "input": "POST /api/models/:id/versions/:n/submit as analyst",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"3d08488f-e561-4834-98da-6a6aad2206d0\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"0664ee9e-1026-4d79-913b-7e9b2e63f6c4\"}}",
       "pass": true
     },
     {
@@ -1353,7 +1479,7 @@
       "input": "POST /api/models/:id/versions/:n/submit as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"48356b58-4a3d-438a-bf6c-24662ec2c013\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"b603d57e-0706-46c4-bf03-f7459593197b\"}}",
       "pass": true
     },
     {
@@ -1362,7 +1488,7 @@
       "input": "GET /api/reviews without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"a5af1ec8-c46f-4952-9b24-aac0f41db5e7\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"f87f5343-6ce4-4c04-9753-5e02ce3671c0\"}}",
       "pass": true
     },
     {
@@ -1398,7 +1524,7 @@
       "input": "GET /api/reviews/:id without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"02804042-133f-41c4-8f8c-13b3efa5b826\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"2fa9ad0f-054c-4baa-a72a-684e0a3871fd\"}}",
       "pass": true
     },
     {
@@ -1407,7 +1533,7 @@
       "input": "GET /api/reviews/:id as admin",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"dc4d1665-11af-4ac8-a73a-0fdb1269eca0\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"41622450-f529-479e-952b-d1b351e14952\"}}",
       "pass": true
     },
     {
@@ -1416,7 +1542,7 @@
       "input": "GET /api/reviews/:id as analyst",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"63c17ea2-f821-49f3-bb21-3e8ab07de9ba\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"ab7f637f-ea85-4eea-b6d8-a2c26b7f5593\"}}",
       "pass": true
     },
     {
@@ -1425,7 +1551,7 @@
       "input": "GET /api/reviews/:id as viewer",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"2fb2e97e-5ff7-4b49-9914-69397291be9c\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"ff895cb7-8be9-4356-81b6-6a5ccc66fb8f\"}}",
       "pass": true
     },
     {
@@ -1434,7 +1560,7 @@
       "input": "POST /api/reviews/:id/decision without a session",
       "expected": "401 or 403 with a generic body",
       "actual": "401",
-      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"e1f97c2c-aaed-43c8-b62c-fee9caf57bd4\"}}",
+      "evidence": "{\"error\":{\"code\":\"UNAUTHENTICATED\",\"message\":\"Authentication required.\",\"requestId\":\"53bfc061-daca-4552-b293-d56df3d62d3e\"}}",
       "pass": true
     },
     {
@@ -1443,7 +1569,7 @@
       "input": "POST /api/reviews/:id/decision as admin",
       "expected": "not 401 or 403",
       "actual": "404",
-      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"a304d61e-31d0-431d-8c14-b65a260db12f\"}}",
+      "evidence": "{\"error\":{\"code\":\"NOT_FOUND\",\"message\":\"Resource not found.\",\"requestId\":\"47f9b627-51cc-4863-92d9-90f37c991471\"}}",
       "pass": true
     },
     {
@@ -1452,7 +1578,7 @@
       "input": "POST /api/reviews/:id/decision as analyst",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"c13f3de3-5b0b-4cbf-8f2c-6666f1c8df45\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"94aef6c9-05fa-4bc8-9167-390bb62f0d1f\"}}",
       "pass": true
     },
     {
@@ -1461,7 +1587,7 @@
       "input": "POST /api/reviews/:id/decision as viewer",
       "expected": "403",
       "actual": "403",
-      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"2f61ceea-973c-4d76-b4b7-81aabbf076ed\"}}",
+      "evidence": "{\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"Access denied.\",\"requestId\":\"c49330fd-4c17-4479-afaa-145f1ecf1ce5\"}}",
       "pass": true
     },
     {
@@ -1487,7 +1613,7 @@
       "suite": "T6",
       "input": "export twice, then change one severity by hand",
       "expected": "same hash twice; the hash no longer matches after the edit",
-      "actual": "hash 0b1f0f0ff0ff15ef…; tampered check false",
+      "actual": "hash 97cc30061a8d0d52…; tampered check false",
       "evidence": "reportHashMatches",
       "pass": true
     },

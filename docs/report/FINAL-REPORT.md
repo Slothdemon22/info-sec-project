@@ -20,7 +20,31 @@ PolicyTwin lets a team draw a system as components, data flows and trust boundar
 It is also treated as a system to be attacked: the second half of this report is the evidence that
 it stands up to the threats in [`docs/threat-table.md`](../threat-table.md).
 
-## 2. The product in pictures
+### The problem
+
+Security teams often have the facts about a system (its parts, where data goes, which controls are in
+place) but no small, understandable tool that turns them into a decision they can defend. PolicyTwin
+takes a drawing of the system as controlled input, analyses it with an explicit method (STRIDE rules and a
+likelihood × impact score), explains every result, and keeps enough evidence for a reviewer to reproduce
+the decision. It runs at <https://seniorgrade.site> and locally from the steps in section 13.
+
+## 2. Approved requirements and how each is met
+
+The brief lists seven functional requirements. Each one must check its input, report a clear result and
+record security-relevant actions without keeping sensitive data it does not need. The table shows how,
+and where the proof is.
+
+| FR | Requirement | What PolicyTwin does | Input checked | Recorded in the audit log | Evidence |
+|---|---|---|---|---|---|
+| FR-1 | Diagram editor | Draw components, data flows and trust boundaries; undo, redo, autosave and a local backup of unsaved work | Strict model schema on the server, size limits, and a structure check with 11 kinds of problem (flows to nowhere, components outside any boundary, duplicate ids and more) | Model created, changed, imported, renamed or deleted (`model_change`) | `packages/web/test/diagram.test.tsx`, `packages/server/test/models-api.test.ts`, `packages/engine/test/validate.test.ts`, [screenshot](screenshots/04-diagram.png) |
+| FR-2 | Asset/data-flow catalogue | Every component and flow with its zone, data classification, protocol and controls, with filters | Built only from a model that passed the structure check | Imports and refused requests (`model_change`, `access_denied`) | `packages/web/test/catalogue.test.tsx`, `packages/server/test/models-import.test.ts` |
+| FR-3 | STRIDE prompts | 16 rules ask the six STRIDE questions of every element; each finding names its rule, version and reason, with a step-by-step explanation | Rules run on the validated model only | Each analysis with its rule set version and input hash (`analysis_run`) | `packages/engine/test/stride-spoof-tamper.test.ts`, `packages/engine/test/explain.test.ts`, `packages/server/test/analysis-api.test.ts`, [screenshot](screenshots/06-evidence.png) |
+| FR-4 | Risk matrix | Likelihood × impact from 1 to 25 in four bands, before and after the controls in place | Score bands validated (ordered, 1 to 25) before they are saved | Changes to the score bands (`config_change`) | `packages/engine/test/risk.test.ts`, `packages/engine/test/residual.test.ts`, `packages/web/test/risk.test.tsx`, [screenshot](screenshots/07-risk-matrix.png) |
+| FR-5 | Control mapping | 27 controls with references, mapped to the threats they reduce, and warnings for controls that contradict each other | Only known controls on existing components are accepted | Control changes are model changes (`model_change`) | `packages/engine/test/catalogue.test.ts`, `packages/engine/test/conflicts.test.ts`, `packages/web/test/controls.test.tsx`, [screenshot](screenshots/08-controls.png) |
+| FR-6 | Review workflow | An analyst submits a version; an administrator approves or rejects it with a comment; a submitted version is locked; nobody decides their own submission | Role and state checks on the server, safe against two decisions at once | Submissions and decisions (`submission`, `decision`) | `packages/server/test/reviews-api.test.ts`, `packages/web/test/review.test.tsx`, `tests/scenarios-t-final.test.ts`, [screenshot](screenshots/10-review-queue.png) |
+| FR-7 | Versioned report | Every save is a version; two versions can be compared; any version exports as Markdown or JSON with a content hash and the facts needed to rerun it | Only existing versions the person may read; report text escaped so model names cannot inject markup | Every export (`export`) | `packages/server/test/reports-api.test.ts`, `packages/server/test/versions-api.test.ts`, `packages/web/test/reports.test.tsx`, `tests/scenarios-t5-t6.test.ts` |
+
+## 3. The product in pictures
 
 | | |
 |---|---|
@@ -33,7 +57,7 @@ it stands up to the threats in [`docs/threat-table.md`](../threat-table.md).
 The same screens work on a phone (![Phone](screenshots/12-phone.png)) and by keyboard, with a skip link,
 named controls and announced page changes.
 
-## 3. How it is built
+## 4. How it is built
 
 | Part | Path | Notes |
 |---|---|---|
@@ -45,7 +69,7 @@ named controls and announced page changes.
 
 The data-flow diagram and trust boundaries are in [`docs/security/DATA-FLOW.md`](../security/DATA-FLOW.md).
 
-## 4. Claims and the evidence for each
+## 5. Claims and the evidence for each
 
 Every row names where to look. Test files run with `npm test`; the figures are in the results file.
 
@@ -90,17 +114,19 @@ Every row names where to look. Test files run with `npm test`; the figures are i
 | Q4 | The interface is usable by keyboard and on a phone | `packages/web/test/a11y.test.tsx`, [screenshot](screenshots/12-phone.png), `tests/e2e/smoke.e2e.ts` |
 | Q5 | The whole flow works in a real browser, from sign-in to export | `tests/e2e/smoke.e2e.ts` |
 
-## 5. Results
+## 6. Results
 
 The full tables are in [`docs/evidence/RESULTS.md`](../evidence/RESULTS.md). In short:
 
-- All automated tests pass, with the required T1 to T6 and T-final suites recording their input,
-  expectation, result and evidence.
+- All 1391 automated tests pass in 91 files, and the required T1 to T6 and T-final suites record their
+  input, expectation, result and evidence (172 records).
+- Line coverage is 100% for the engine, 95.8% for the server and 97.6% for the shared contracts
+  (branch coverage 93.9%, 87.2% and 96.7%).
 - The engine detects 30 of the 31 findings a reviewer expects, with 2 warnings nobody asked for.
   The one miss and both extras are explained in [`docs/engine/EVALUATION.md`](../engine/EVALUATION.md).
 - Every role was tried against every endpoint. Nothing was let through that should not be.
 
-## 6. What was found along the way
+## 7. What was found along the way
 
 Testing was not only confirmation. Two real faults turned up and were fixed:
 
@@ -108,20 +134,83 @@ Testing was not only confirmation. Two real faults turned up and were fixed:
    at the edge as a client mistake, with a regression test in `packages/server/test/hardening.test.ts`.
 2. The first CI configuration failed its secret scan on harmless test passwords. The scan was
    narrowed to fixtures and tests only, so a real secret anywhere else still fails the build.
+3. The secret scanner in CI is an older gitleaks version that ignored the allow-list format, and flagged a
+   fake key in a test. The allow-list was rewritten in the format every version reads (`.gitleaks.toml`).
+4. A new advisory against a build dependency (`cross-spawn`) failed the dependency audit. It was updated,
+   and the audit runs on every change (`tests/scans.test.ts`).
+5. Allowing a short, 4-digit sign-up code made guessing realistic from many addresses. A site-wide limit now
+   pauses all codes after 20 wrong ones in an hour (`packages/server/test/signupCode.test.ts`).
 
-## 7. Limits
+## 8. Limits
 
 - **Known miss.** The engine does not treat `allow-all` as an absence of access control, so it misses one
   privilege finding in the conflicting-controls sample. It does report the conflict itself.
-- **Local demonstration.** The system binds to localhost and sets the Secure cookie flag only when
-  `COOKIE_SECURE=true`. A real deployment needs a TLS proxy in front.
+- **One server.** The live system runs on a single machine behind Cloudflare and nginx with TLS: one
+  application container, one PostgreSQL and one Redis. There is no failover, and backups are taken by hand
+  as described in [`docs/OPERATIONS.md`](../OPERATIONS.md).
+- **Models are shared.** Every signed-in person can read every model. There are no separate teams or
+  per-model permissions, so it should not hold real designs from different organisations.
+- **Short sign-up code.** A 4-digit code is easy to share but weak on its own. It relies on the per-address
+  limit, the bot check and the site-wide pause; someone who enters 20 wrong codes can pause sign-up for an hour.
+- **Email is best effort.** Notices go through Resend. If it fails, the failure is recorded in the audit log,
+  but the message is not retried.
 - **Lockout can be abused.** A known username can be locked for one window by wrong guesses. The lockout is
   audited and short.
 - **Rule set, not proof.** Findings reflect the rules. A design can be flawed in ways no rule describes.
 - **No external penetration test.** The probes here are written by the team; they show the common attacks
   fail, not that none exist.
 
-## 8. Who did what
+## 9. Ethical considerations
+
+- **A threat model is sensitive.** It is a map of where a system is weak. Access is limited to signed-in
+  people, sign-up needs a private code, viewers cannot change anything, and every refused request and
+  every check of the audit log is recorded.
+- **Personal data is kept to a minimum.** An account holds a username, an email address and an Argon2id
+  password hash. Emails are sent only for account and review notices, and the audit log stores counts and
+  request ids, never email addresses, passwords or the sign-up code.
+- **Third parties are named.** Cloudflare (bot check, network) and Resend (email) see visitors' addresses
+  and email addresses. Both are optional and switch off when their settings are empty.
+- **The tool supports judgement; it does not replace it.** Findings come from written rules, every finding
+  is explained, and nothing counts as approved until a second person has reviewed it.
+- **Testing stayed in scope.** Every attack probe ran against our own instances. No external system was
+  tested.
+- **Results are reported honestly.** The precision and recall come from our own labelled samples, which are
+  small. The one miss and both false alarms are published in [`docs/engine/EVALUATION.md`](../engine/EVALUATION.md).
+- **Everyone can use it.** The interface works by keyboard and on a phone (`packages/web/test/a11y.test.tsx`).
+
+## 10. Live demonstration
+
+**Main workflow**, signed in as an analyst:
+
+1. Sign in, choose **New model**, start from the sample "Customer portal (unencrypted data)".
+2. **Diagram**: the unencrypted flows are dashed. **Catalogue**: every component with its zone and controls.
+3. **Threats**: filter by severity, open **Show evidence** on a finding to see the rule and the reasoning.
+4. **Risk**: the matrix before controls, then **After controls**.
+5. **Controls**: add TLS to the Portal API and watch the risk after controls fall.
+6. **Review**: submit the version. Sign in as an administrator, open **Reviews**, approve it with a comment.
+7. **Reports**: download the report as Markdown and show its content hash and reproducibility section.
+
+**Security cases** to show next to it:
+
+1. An analyst tries to approve a review, or a viewer tries to change a model: the server refuses with
+   `403`, and an `access_denied` event appears in the audit log.
+2. A wrong password several times: the same generic message each time, then a short lockout.
+3. **Admin & audit**, **Verify the log**: the hash chain is recomputed and reported intact.
+4. `npm test -- tests/probes.test.ts`: SQL injection, script injection and cross-site requests are refused.
+
+## 11. Using PolicyTwin
+
+| Role | Can do |
+|---|---|
+| Viewer | Read every model, its diagram, threats, risk and controls, and follow the reviews |
+| Analyst | Everything a viewer can, plus create, import and edit models, run the analysis, submit versions for review and export reports |
+| Administrator | Everything except submitting, plus decide reviews, set the score bands, manage people and read and verify the audit log |
+
+To get an account, open **Get access**, enter the access code you were given, a username, a password and an
+email address. To start, choose **New model** on the Models page and either draw from scratch, start from a
+sample or import a JSON file. Each tab of a model is one step of the workflow above.
+
+## 12. Who did what
 
 | Area | Where | Share |
 |---|---|---|
@@ -130,7 +219,9 @@ Testing was not only confirmation. Two real faults turned up and were fixed:
 | Frontend, reporting, integration | `packages/web` | about 25% |
 | Automation, security testing, packaging, QA | `tests/`, `.github/`, `docs/`, `scripts/` | about 20% |
 
-## 9. Reproducing this report
+## 13. Reproducing this report
+
+The live system is at <https://seniorgrade.site>. To run it yourself:
 
 ```bash
 npm install
