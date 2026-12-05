@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@carrot-kpi/switzer-font": "^0.1.0",
-    "@mantine/core": "^9.8.2",
+    "@mantine/core": "^9.8.3",
     "@mantine/hooks": "^9.8.2",
     "@mantine/notifications": "^9.8.2",
     "cytoscape": "^3.35.0",
